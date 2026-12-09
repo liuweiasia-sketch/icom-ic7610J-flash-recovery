@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IC-7610 Bricked After Flashing Chinese Firmware (v7) — Forensic Analysis and Recovery Plan</title>
+<style>
+  :root{--ink:#111;--ink2:#444;--rule:#c9c9c9;--band:#efefef;--warn:#b3261e;--info:#0b5cab;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Inter","Segoe UI",-apple-system,sans-serif;color:var(--ink);
+       font-size:11px;line-height:1.55;background:#fff;}
+  .page{width:210mm;min-height:297mm;padding:12mm 13mm 10mm;margin:0 auto;background:#fff;
+        page-break-after:always;position:relative;}
+  .page:last-child{page-break-after:auto;}
+  h1{font-size:16.5px;margin:0 0 3px;letter-spacing:.3px;}
+  h2{font-size:12.5px;margin:13px 0 6px;padding:3px 6px;background:var(--band);
+     border-left:3px solid var(--ink);}
+  h3{font-size:11px;margin:9px 0 4px;}
+  p{margin:4px 0;}
+  .sub{font-size:10.5px;color:var(--ink2);margin:0;}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;
+       border-bottom:1.6px solid var(--ink);padding-bottom:5px;}
+  .hdr .meta{font-size:9.5px;color:var(--ink2);text-align:right;line-height:1.6;}
+  table{width:100%;border-collapse:collapse;font-size:9.8px;margin:4px 0 2px;}
+  th,td{border:1px solid var(--rule);padding:3px 5px;vertical-align:top;}
+  th{background:var(--band);font-weight:600;text-align:left;}
+  td.c{text-align:center;}
+  code{font-family:Consolas,"Courier New",monospace;font-size:9.5px;background:#f4f4f4;padding:0 2px;}
+  .tiny{font-size:9px;color:var(--ink2);}
+  .note{border:1px solid var(--rule);border-left:3px solid var(--warn);padding:6px 8px;
+        margin:7px 0;font-size:10px;background:#fafafa;}
+  .note.i{border-left-color:var(--info);}
+  .note.ok{border-left-color:#1a6b2f;}
+  .note b{color:var(--warn);}
+  .note.i b{color:var(--info);}
+  .note.ok b{color:#1a6b2f;}
+  ul,ol{margin:4px 0 4px 16px;padding:0;}
+  li{margin:2px 0;}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:2px 8px;font-size:10px;margin:4px 0;}
+  .kv dt{color:var(--ink2);}
+  .kv dd{margin:0;}
+  .bar{width:100%;height:auto;display:block;margin:5px 0;}
+  .printbar{position:fixed;right:16px;bottom:16px;z-index:9;}
+  .printbar button{font:inherit;font-size:12px;padding:8px 14px;cursor:pointer;
+    border:1px solid #888;background:#fff;border-radius:3px;}
+  .sig{display:flex;gap:14px;margin-top:8px;font-size:9.5px;color:var(--ink2);}
+  .sig div{flex:1;border-bottom:1px solid var(--rule);padding-bottom:12px;}
+  @page{size:A4;margin:0;}
+  @media print{
+    body{font-size:10.2px;}
+    .page{width:auto;min-height:auto;padding:11mm 12mm;margin:0;}
+    .printbar{display:none;}
+    .note,table{page-break-inside:auto;}
+    tr,.note{page-break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= Page 1 ================= -->
+<div class="page">
+  <div class="hdr">
+    <div>
+      <h1>Icom IC-7610 bricked after flashing Chinese firmware (Chinese v7) — forensic analysis and recovery plan</h1>
+      <p class="sub">Subjects: <code>IC-7610_Chinese_v7.dat</code> / bricked-unit flash dump <code>123.bin</code> / working-unit dump <code>2345.bin</code> / stock <code>7610_145.dat</code></p>
+    </div>
+    <div class="meta">Analysis date <span style="display:inline-block;min-width:70px;border-bottom:1px dotted #bbb;"></span><br>Method: container decode + dual-slot parsing</div>
+  </div>
+
+  <div class="note i" style="margin-top:8px;">
+    <b>Conclusion in one sentence</b>: this Chinese package is the official v1.45 container repacked in full — <b>only UI text was changed, no code</b>.
+    On the bricked unit both slots are occupied by it, so the factory rollback slot has been overwritten and no fallback firmware remains.
+    The flash write itself is <b>complete and intact</b>; the failure lies in how this firmware behaves at runtime, not in a write that never landed.
+  </div>
+
+  <h2>A. Evidence and hashes</h2>
+  <table>
+    <tr><th style="width:30%">File</th><th style="width:17%">Size</th><th style="width:38%">SHA-256 (first 16)</th><th>Nature</th></tr>
+    <tr><td>IC-7610_Chinese_v7.dat</td><td class="c">14,020,668 B</td><td><code>a761e43f20278ca2</code></td><td>Third-party Chinese firmware container</td></tr>
+    <tr><td>7610_145.dat (stock)</td><td class="c">14,020,668 B</td><td><code>0481ff749d13f626</code></td><td>Icom official v1.45</td></tr>
+    <tr><td>123.bin (bricked unit)</td><td class="c">8,388,608 B</td><td><code>88dcf55376bea20e</code></td><td>Full-chip read of IC4171</td></tr>
+    <tr><td>2345.bin (working unit)</td><td class="c">8,388,608 B</td><td><code>00947469bc1df884</code></td><td>Full-chip read of IC4171</td></tr>
+  </table>
+  <p class="tiny">Both containers are <b>byte-for-byte the same size</b> (0xD5F03C). That is the first strong signal of a repack rather than a rebuild: the official image is kept as-is and patched in place.</p>
+
+  <h2>B. Container-level diff: what was touched</h2>
+  <table>
+    <tr><th style="width:22%">Container offset</th><th style="width:14%">Bytes changed</th><th>Content and assessment</th></tr>
+    <tr><td><code>0x000000</code></td><td class="c">1</td><td>Header version string <code>3.91-000</code> → <code>3.92-000</code> (the other three, <code>3.01-000</code> / <code>2.00</code> / <code>3.38</code>, unchanged)</td></tr>
+    <tr><td><code>0x010000</code>–<code>0x0F0000</code></td><td class="c">≈99.6% per block</td><td>Main CPU image compressed stream rewritten in full (decoded content differs by only 0.47%, see section C)</td></tr>
+    <tr><td><code>0x400034</code>–<code>0x400043</code></td><td class="c">16</td><td>First digest field (16 bytes) rewritten</td></tr>
+    <tr><td><code>0x4EFF60</code>–<code>0x4F49BB</code></td><td class="c">23,131</td><td>One <b>contiguous</b> patch inside the second component; purpose not yet identified (probably UI / font resources — unverified)</td></tr>
+    <tr><td><code>0x80003F</code>–<code>0x800053</code></td><td class="c">18</td><td>Second digest field rewritten</td></tr>
+    <tr><td>All other regions</td><td class="c">0</td><td>Byte-identical to the official container, including the 64 KiB boot area</td></tr>
+  </table>
+  <p class="tiny">Total container diff is 887,415 bytes (6.33%) and <b>every byte falls on the five points above</b>. Whoever repacked this knew where the digest fields live and recomputed both — which is exactly why the official updater accepts it instead of rejecting it.</p>
+
+  <h2>C. Main CPU image: only the text table moved</h2>
+  <table>
+    <tr><th style="width:34%">Metric</th><th style="width:22%">Stock v1.45</th><th style="width:22%">Chinese v7</th><th>Note</th></tr>
+    <tr><td>Decoded image length</td><td class="c">2,102,636 B</td><td class="c">2,102,636 B</td><td>Identical length</td></tr>
+    <tr><td>Compressed stream size</td><td class="c">1,686,354 B</td><td class="c">868,025 B</td><td>Produced with a higher-ratio encoder (does not affect decode correctness)</td></tr>
+    <tr><td>Image SHA-256</td><td class="c"><code>70299db9</code></td><td class="c"><code>d858edeb</code></td><td>—</td></tr>
+    <tr><td>Version identifier</td><td class="c" colspan="2"><code>SX3864 V4.91-000</code> (= v1.45 on the panel)</td><td>Version string untouched</td></tr>
+    <tr><td>Byte-level difference</td><td class="c" colspan="2"><b>9,950 B (0.473%), 18 diff clusters</b></td><td>Range <code>0x110ECD</code>–<code>0x13D782</code></td></tr>
+    <tr><td>Boot area bootstrap</td><td class="c" colspan="2">Same SHA-256 (<code>ca64efb5</code>)</td><td>Bootloader untouched</td></tr>
+  </table>
+
+  <p>All 18 clusters sit inside one contiguous ~180 KB window (image offset <code>0x110ECD</code>–<code>0x13D782</code>, virtual address <code>0x20115ECD</code>–<code>0x20142782</code>), which is the menu / status string table. Sample comparison:</p>
+  <table>
+    <tr><th style="width:38%">Stock (original)</th><th style="width:30%">Chinese v7 (Shift-JIS bytes)</th><th>Decoded as</th></tr>
+    <tr><td><code>FRONT CHECK MODE</code></td><td><code>91 4F 96 CA 90 B3 8E AE</code> + space padding</td><td>前面正式</td></tr>
+    <tr><td><code>AF MAIN (PUSH)</code></td><td><code>96 7B 89 B9 97 A6 28 89 9F 29</code></td><td>本音率(押)</td></tr>
+    <tr><td><code>OFF</code> / <code>ON</code></td><td><code>90 D8 20 00</code> / <code>93 FC 00</code></td><td>single glyph + space</td></tr>
+    <tr><td><code>MEM</code> / <code>&lt;MENU1&gt;</code></td><td><code>91 B6 20 20 00</code> / <code>96 DA 8E 9F 37 20 20 00</code></td><td>遒 / 遒7</td></tr>
+    <tr><td><code>EXIT</code> (17-byte slot)</td><td><code>8F 6F 20 20 00</code> + padding</td><td>出</td></tr>
+  </table>
+  <p class="tiny">Basis for the verdict: the same bytes decode to garbage under GBK / GB18030 but to readable CJK under Shift-JIS, so the repacker <b>addressed the original Japanese glyph ROM with Shift-JIS double bytes</b>. Truncation is also visible (<code>EXIT</code>→"出", <code>15. REC</code>→"15. 存"): the slot width is hard-coded and longer translations were cut.</p>
+
+  <div class="note">
+    <b>The most important fact in this section</b>: compared with the official image, Chinese v7 contains <b>not a single line of changed code</b> — only UI strings. So "it bricks the radio" cannot be explained by bad code; it can only be explained if those strings are not display-only and take part in boot logic (see section E, hypothesis H1).
+  </div>
+</div>
+
+<!-- ================= Page 2 ================= -->
+<div class="page">
+  <h2>D. Dual-slot analysis: why it cannot recover itself</h2>
+  <svg class="bar" viewBox="0 0 680 150" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Segoe UI,sans-serif">
+    <text x="0" y="14" font-size="11" fill="#444">8 MiB full-chip layout (identical on both units)</text>
+    <rect x="0" y="24" width="64" height="26" fill="#e8e8e8" stroke="#888" stroke-width="0.5"/>
+    <rect x="64" y="24" width="240" height="26" fill="#dbe7f5" stroke="#888" stroke-width="0.5"/>
+    <rect x="304" y="24" width="240" height="26" fill="#e6eef8" stroke="#888" stroke-width="0.5"/>
+    <rect x="544" y="24" width="72" height="26" fill="#fff" stroke="#888" stroke-width="0.5"/>
+    <text x="32" y="41" font-size="9.5" text-anchor="middle" fill="#111">Boot</text>
+    <text x="184" y="41" font-size="9.5" text-anchor="middle" fill="#111">Slot A  0x010000</text>
+    <text x="424" y="41" font-size="9.5" text-anchor="middle" fill="#111">Slot B  0x400000</text>
+    <text x="580" y="41" font-size="9.5" text-anchor="middle" fill="#111">Marker</text>
+    <text x="0" y="66" font-size="9" fill="#666">0x0 — 0xFFFF (64 KiB)</text>
+    <text x="544" y="66" font-size="9" fill="#666">0x7F0000 — all 0xFF</text>
+    <text x="0" y="92" font-size="10" fill="#111">Bricked unit 123.bin: Slot A = CN v7, Slot B = CN v7 (1 byte apart) → no rollback</text>
+    <rect x="64" y="100" width="240" height="16" fill="#b3261e" opacity="0.75"/>
+    <rect x="304" y="100" width="240" height="16" fill="#b3261e" opacity="0.5"/>
+    <text x="184" y="112" font-size="9" text-anchor="middle" fill="#fff">CN v7</text>
+    <text x="424" y="112" font-size="9" text-anchor="middle" fill="#fff">CN v7 (near copy)</text>
+    <text x="0" y="136" font-size="10" fill="#111">Working unit 2345.bin: Slot A = stock V4.91, Slot B = stock V4.51 → rollback kept</text>
+    <rect x="64" y="140" width="240" height="8" fill="#0b5cab" opacity="0.75"/>
+    <rect x="304" y="140" width="240" height="8" fill="#9fc3e8"/>
+  </svg>
+
+  <table>
+    <tr><th style="width:26%">Check</th><th style="width:34%">123.bin (bricked)</th><th style="width:34%">2345.bin (working)</th><th>Verdict</th></tr>
+    <tr><td>Slot A length header</td><td class="c">2,102,636</td><td class="c">2,102,636</td><td>Matches decoded output exactly</td></tr>
+    <tr><td>Slot A decoded content</td><td class="c"><b>= Chinese v7 image (byte-identical)</b></td><td class="c">= stock V4.91</td><td>The bricked unit really does hold the Chinese firmware</td></tr>
+    <tr><td>Slot B decoded content</td><td class="c">Chinese v7, 1 byte off slot A<br><span class="tiny">(image 0x1222F0: <code>37</code> '7' vs <code>31</code> '1')</span></td><td class="c">stock <b>V4.51</b> (older release)</td><td><b>The bricked unit lost its factory rollback slot</b></td></tr>
+    <tr><td>A/B delta</td><td class="c">0.000%</td><td class="c">52.953%</td><td>Clear-cut criterion</td></tr>
+    <tr><td>Last 64 bytes of stream</td><td class="c">64/64 are 0xFF</td><td class="c">64/64 are 0xFF</td><td><b>Write complete, no half-write trace</b></td></tr>
+    <tr><td>Boot area 0x0–0xFFFF</td><td class="c" colspan="2">Byte-identical on both units (0 difference)</td><td>Bootloader intact, not damaged</td></tr>
+    <tr><td>Marker region 0x7F0000</td><td class="c" colspan="2">All 0xFF on both units</td><td>Normal for this model, not an anomaly</td></tr>
+  </table>
+
+  <div class="note">
+    <b>Brick mechanism (confirmed part)</b>: Icom's A/B rotation keeps the previous release as a fallback. This radio was flashed with Chinese firmware <b>twice</b>
+    (two builds one character apart); the second pass overwrote slot B, which still held the official older release. Both slots then held the same non-booting build, so boot failed whichever slot was selected — black screen, dead keys.
+  </div>
+
+  <h3>Two side findings</h3>
+  <ul>
+    <li><b>No per-unit data found inside the 8 MiB</b>: both slots are pure firmware, the marker region is all 0xFF, and there is no serial or calibration block. Cloning a full-chip image from an identical model therefore <b>will not overwrite this unit's calibration</b>; calibration lives elsewhere, on IC4201 (GT24C128B EEPROM).</li>
+    <li><b>The earlier inference "3.3 V on IC4201 means the supply is fine" must be downgraded</b>: it only proves the EEPROM is powered and has no causal link to the boot failure. There is now a direct explanation — the firmware itself does not start.</li>
+  </ul>
+</div>
+
+<!-- ================= Page 3 ================= -->
+<div class="page">
+  <h2>E. Failure mechanism: three hypotheses, ranked by evidence</h2>
+  <table>
+    <tr><th style="width:8%">ID</th><th style="width:26%">Hypothesis</th><th style="width:32%">Supporting evidence</th><th style="width:34%">Against / unproven</th></tr>
+    <tr>
+      <td class="c"><b>H1</b><br><span class="tiny">most likely</span></td>
+      <td>The replaced strings are also runtime identifiers (settings keys, state enum mappings); the boot-time string comparison fails and initialisation hangs</td>
+      <td>The edited set does contain functional identifiers such as <code>OFF</code>/<code>ON</code>/<code>MEM</code>/<code>DATA1 MOD</code>, not just prompts; changes sit only in the text table with zero code edits, yet the unit will not start at all</td>
+      <td>Cannot be falsified without disassembling the reference sites (not done)</td>
+    </tr>
+    <tr>
+      <td class="c"><b>H2</b></td>
+      <td>The update was interrupted (power loss / cable pull / poor contact) leaving an incomplete image</td>
+      <td>—</td>
+      <td><b>Not supported</b>: both slot headers match the decoded lengths exactly, stream tails are clean 0xFF, no partial write</td>
+    </tr>
+    <tr>
+      <td class="c"><b>H3</b></td>
+      <td>Post-flash handling (desoldering, clip, ESD, probe short) caused hardware damage</td>
+      <td>The unit has been opened, clipped and probed several times</td>
+      <td>Cannot be excluded, and it matches the "absolutely no indication" symptom; needs voltage measurements to separate</td>
+    </tr>
+  </table>
+  <p class="tiny">H1 and H3 both present as "nothing happens on power-up" and static analysis cannot tell them apart. <b>The only reliable discriminator is to write a known-good image and watch the unit power up</b> — that step is simultaneously the repair and the test.</p>
+
+  <h2>F. Recovery procedure (execute in order, every step has a pass criterion)</h2>
+  <table>
+    <tr><th style="width:6%">Step</th><th style="width:24%">Action</th><th style="width:38%">Key points</th><th style="width:32%">Pass criterion</th></tr>
+    <tr><td class="c">0</td><td>ESD protection</td><td>Power off, unplug DC, wear a wrist strap, disconnect antennas; record current state and readings</td><td>—</td></tr>
+    <tr><td class="c">1</td><td>Preserve evidence</td><td><code>123.bin</code> already backed up, do not overwrite; keep an additional read-only copy</td><td>Hash matches <code>88dcf553…</code></td></tr>
+    <tr><td class="c">2</td><td>Identify the chip</td><td>Target is <b>IC4171</b> (top layer, EN25QH64A, 8 MiB). <b>Do not touch IC6211</b> (the other top-layer part of the same type) or IC4201 (bottom-layer EEPROM)</td><td>Silkscreen / designator agrees with the manual coordinates</td></tr>
+    <tr><td class="c">3</td><td>Write</td><td>Load <code>2345.bin</code> in the programmer → erase → program → verify, <b>three consecutive verify passes</b></td><td>3/3 pass; stop on any failure</td></tr>
+    <tr><td class="c">4</td><td>Re-check</td><td><code>python ic7610_slotcheck.py readback.bin</code>: slot A should be V4.91, slot B V4.51</td><td>A/B delta ≈ 52.95%</td></tr>
+    <tr><td class="c">5</td><td>Power up</td><td>No antenna, dummy load, low power; press the power key only</td><td>Screen lights up, version reads v1.45</td></tr>
+    <tr><td class="c">6</td><td>Function test</td><td>Keys, menus, receive, transmit (low power, brief)</td><td>No abnormal noise, RF metrics normal</td></tr>
+    <tr><td class="c">7</td><td>Wrap up</td><td>Once confirmed, run one official v1.45 USB update so both slots return to factory content and clone residue is cleared</td><td>Update succeeds, reboot normal</td></tr>
+  </table>
+
+  <h3>If step 5 still shows no reaction (decision branch)</h3>
+  <ul>
+    <li>That means <b>H3 holds</b>: the fault is not in this flash part. Stop reflashing and move to <code>13.6 V → V3R3H (IC1101) → reset → 20.8/48 MHz clocks → PWRK/PWRS</code>, filling in the accompanying layered measurement sheet item by item.</li>
+    <li>If <code>PWRK</code> toggles but <code>PWRS</code> does not: the CPU never started — focus on reset and clock. If neither moves: check the display unit and its FPC.</li>
+    <li>Do not use "flash it again" as a trial-and-error loop — every erase/write cycle adds risk to the pads and the part.</li>
+  </ul>
+
+  <div class="note">
+    <b>Prohibited</b>
+    <ul>
+      <li><b>Do not flash this Chinese .dat again.</b> Both digests were rewritten, so the updater will accept it, and the result is a second bricking of a radio you just repaired.</li>
+      <li>Do not write <code>2345.bin</code> into IC6211 (the DSP-side flash). Both parts are the same type and capacity, and a wrong target produces no error.</li>
+      <li>Do not plug or unplug the programmer clip while powered; the EN25QH64A is a 3.3 V part — confirm the programmer's VCC with a meter before writing.</li>
+      <li>Do not redistribute decoded images — they are Icom copyrighted content, for on-bench repair use only.</li>
+    </ul>
+  </div>
+
+  <h3>If a Chinese UI is genuinely required (the correct route)</h3>
+  <ol>
+    <li>Do not edit the main image text table directly: first disassemble and confirm whether each string is referenced by code as an identifier (the core risk behind H1).</li>
+    <li>The glyph ROM is a Japanese bitmap set, so a Chinese font must be built; the character set must match the firmware's double-byte addressing (this sample uses Shift-JIS byte addressing).</li>
+    <li>Write <b>slot A only</b> and keep the factory firmware in slot B as a fallback; that way, even a non-booting build leaves one last chance.</li>
+    <li>Bring it up in QEMU first (RZ/A1 machine model, jeskko/ic7300-homebrew) before touching real hardware.</li>
+  </ol>
+
+  <h3>Commands that reproduce these findings</h3>
+  <p class="tiny"><code>git clone https://github.com/sq6emm/ic7610-bring-your-own-firmware</code><br>
+  <code>python icom_rza1_decode.py IC-7610_Chinese_v7.dat out_cn</code>　<code>python icom_rza1_decode.py 7610_145.dat out_of</code><br>
+  Both <code>main.bin</code> files are 2,102,636 B; a byte-wise compare yields 9,950 B in 18 clusters.<br>
+  <code>python ic7610_slotcheck.py 123.bin --ref 2345.bin</code>　→ slot A = Chinese v7, slot B = Chinese v7 (1 byte apart).</p>
+
+  <div class="sig">
+    <div>Analyst / date</div>
+    <div>Reviewer / date</div>
+    <div>Outcome (repaired / sent to service / keep investigating)</div>
+  </div>
+</div>
+
+<div class="printbar"><button onclick="window.print()">Print / Save as PDF</button></div>
+</body>
+</html>

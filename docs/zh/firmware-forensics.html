@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>IC-7610 中文固件刷写故障 — 取证分析与恢复方案</title>
+<style>
+  :root{--ink:#111;--ink2:#444;--rule:#c9c9c9;--band:#efefef;--warn:#b3261e;--info:#0b5cab;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink);
+       font-size:11px;line-height:1.55;background:#fff;}
+  .page{width:210mm;min-height:297mm;padding:12mm 13mm 10mm;margin:0 auto;background:#fff;
+        page-break-after:always;position:relative;}
+  .page:last-child{page-break-after:auto;}
+  h1{font-size:16.5px;margin:0 0 3px;letter-spacing:.3px;}
+  h2{font-size:12.5px;margin:13px 0 6px;padding:3px 6px;background:var(--band);
+     border-left:3px solid var(--ink);}
+  h3{font-size:11px;margin:9px 0 4px;}
+  p{margin:4px 0;}
+  .sub{font-size:10.5px;color:var(--ink2);margin:0;}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;
+       border-bottom:1.6px solid var(--ink);padding-bottom:5px;}
+  .hdr .meta{font-size:9.5px;color:var(--ink2);text-align:right;line-height:1.6;}
+  table{width:100%;border-collapse:collapse;font-size:9.8px;margin:4px 0 2px;}
+  th,td{border:1px solid var(--rule);padding:3px 5px;vertical-align:top;}
+  th{background:var(--band);font-weight:600;text-align:left;}
+  td.c{text-align:center;}
+  code{font-family:Consolas,"Courier New",monospace;font-size:9.5px;background:#f4f4f4;padding:0 2px;}
+  .tiny{font-size:9px;color:var(--ink2);}
+  .note{border:1px solid var(--rule);border-left:3px solid var(--warn);padding:6px 8px;
+        margin:7px 0;font-size:10px;background:#fafafa;}
+  .note.i{border-left-color:var(--info);}
+  .note.ok{border-left-color:#1a6b2f;}
+  .note b{color:var(--warn);}
+  .note.i b{color:var(--info);}
+  .note.ok b{color:#1a6b2f;}
+  ul,ol{margin:4px 0 4px 16px;padding:0;}
+  li{margin:2px 0;}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:2px 8px;font-size:10px;margin:4px 0;}
+  .kv dt{color:var(--ink2);}
+  .kv dd{margin:0;}
+  .bar{width:100%;height:auto;display:block;margin:5px 0;}
+  .printbar{position:fixed;right:16px;bottom:16px;z-index:9;}
+  .printbar button{font:inherit;font-size:12px;padding:8px 14px;cursor:pointer;
+    border:1px solid #888;background:#fff;border-radius:3px;}
+  .sig{display:flex;gap:14px;margin-top:8px;font-size:9.5px;color:var(--ink2);}
+  .sig div{flex:1;border-bottom:1px solid var(--rule);padding-bottom:12px;}
+  @page{size:A4;margin:0;}
+  @media print{
+    body{font-size:10.2px;}
+    .page{width:auto;min-height:auto;padding:11mm 12mm;margin:0;}
+    .printbar{display:none;}
+    .note,table{page-break-inside:auto;}
+    tr,.note{page-break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 第 1 页 ================= -->
+<div class="page">
+  <div class="hdr">
+    <div>
+      <h1>IC-7610 中文固件（Chinese v7）刷写后变砖 — 取证分析与恢复方案</h1>
+      <p class="sub">对象：<code>IC-7610_Chinese_v7.dat</code> / 变砖机 Flash 镜像 <code>123.bin</code> / 好机镜像 <code>2345.bin</code> / 官方 <code>7610_145.dat</code></p>
+    </div>
+    <div class="meta">分析日期 <span style="display:inline-block;min-width:70px;border-bottom:1px dotted #bbb;"></span><br>方法：容器解码 + 双槽解析</div>
+  </div>
+
+  <div class="note i" style="margin-top:8px;">
+    <b>结论（一句话）</b>：这份中文固件是把官方 v1.45 容器整体重打包后的产物——<b>只改了界面文本，没改代码</b>；
+    变砖机里两槽都已被它占满，原厂旧版本回退槽被覆盖，因此没有任何可回退固件。
+    Flash 写入本身<b>完整无损</b>，问题出在这份固件的运行表现，而不是"没写进去"。
+  </div>
+
+  <h2>A. 证物与哈希</h2>
+  <table>
+    <tr><th style="width:30%">文件</th><th style="width:17%">大小</th><th style="width:38%">SHA-256（前 16 位）</th><th>性质</th></tr>
+    <tr><td>IC-7610_Chinese_v7.dat</td><td class="c">14,020,668 B</td><td><code>a761e43f20278ca2</code></td><td>第三方中文固件容器</td></tr>
+    <tr><td>7610_145.dat（官方）</td><td class="c">14,020,668 B</td><td><code>0481ff749d13f626</code></td><td>Icom 官方 v1.45</td></tr>
+    <tr><td>123.bin（变砖机）</td><td class="c">8,388,608 B</td><td><code>88dcf55376bea20e</code></td><td>IC4171 整片读取</td></tr>
+    <tr><td>2345.bin（好机）</td><td class="c">8,388,608 B</td><td><code>00947469bc1df884</code></td><td>IC4171 整片读取</td></tr>
+  </table>
+  <p class="tiny">两份容器<b>大小完全相同</b>（0xD5F03C），这是"重打包"而非"重新编译"的第一个强信号：官方镜像被原样保留，只在其上打补丁。</p>
+
+  <h2>B. 容器级差异：改了哪几处</h2>
+  <table>
+    <tr><th style="width:22%">容器偏移</th><th style="width:14%">差异字节</th><th>内容与判定</th></tr>
+    <tr><td><code>0x000000</code></td><td class="c">1</td><td>头部版本串 <code>3.91-000</code> → <code>3.92-000</code>（其余 <code>3.01-000</code> / <code>2.00</code> / <code>3.38</code> 未变）</td></tr>
+    <tr><td><code>0x010000</code>–<code>0x0F0000</code></td><td class="c">≈99.6% / 块</td><td>主 CPU 镜像的压缩流整体重写（解码后内容仅 0.47% 不同，见 C 节）</td></tr>
+    <tr><td><code>0x400034</code>–<code>0x400043</code></td><td class="c">16</td><td>第一处摘要字段（16 字节）被改写</td></tr>
+    <tr><td><code>0x4EFF60</code>–<code>0x4F49BB</code></td><td class="c">23,131</td><td>第二个组件内的一段<b>连续</b>补丁，用途未定位（推测为界面/字库资源，待核实）</td></tr>
+    <tr><td><code>0x80003F</code>–<code>0x800053</code></td><td class="c">18</td><td>第二处摘要字段被改写</td></tr>
+    <tr><td>其余全部区域</td><td class="c">0</td><td>与官方逐字节相同（含 64 KiB 引导区）</td></tr>
+  </table>
+  <p class="tiny">容器总差异 887,415 字节（6.33%），且<b>全部落在上述 5 个点</b>。这意味着改包的人知道摘要字段在哪并重新计算了两处摘要——所以官方升级程序会认为它是合法固件，不会拒绝。</p>
+
+  <h2>C. 主 CPU 镜像：只动了文本表</h2>
+  <table>
+    <tr><th style="width:34%">指标</th><th style="width:22%">官方 v1.45</th><th style="width:22%">中文 v7</th><th>说明</th></tr>
+    <tr><td>解码后镜像长度</td><td class="c">2,102,636 B</td><td class="c">2,102,636 B</td><td>长度完全一致</td></tr>
+    <tr><td>压缩流占用</td><td class="c">1,686,354 B</td><td class="c">868,025 B</td><td>用了压缩率更高的编码器（不影响解码正确性）</td></tr>
+    <tr><td>镜像 SHA-256</td><td class="c"><code>70299db9</code></td><td class="c"><code>d858edeb</code></td><td>—</td></tr>
+    <tr><td>版本标识</td><td class="c" colspan="2"><code>SX3864 V4.91-000</code>（= 面板显示 v1.45）</td><td>版本串未改</td></tr>
+    <tr><td>逐字节差异</td><td class="c" colspan="2"><b>9,950 B（0.473%），18 个差异簇</b></td><td>区间 <code>0x110ECD</code>–<code>0x13D782</code></td></tr>
+    <tr><td>引导区 bootstrap</td><td class="c" colspan="2">SHA-256 相同（<code>ca64efb5</code>）</td><td>bootloader 未被改动</td></tr>
+  </table>
+
+  <p>18 个差异簇<strong>全部</strong>落在一个约 180 KB 的连续窗口内（镜像偏移 <code>0x110ECD</code>–<code>0x13D782</code>，虚拟地址 <code>0x20115ECD</code>–<code>0x20142782</code>），该窗口是菜单/状态字符串表。抽样对照：</p>
+  <table>
+    <tr><th style="width:38%">官方（原文）</th><th style="width:30%">中文 v7（Shift-JIS 字节）</th><th>解码结果</th></tr>
+    <tr><td><code>FRONT CHECK MODE</code></td><td><code>91 4F 96 CA 90 B3 8E AE</code> + 空格填充</td><td>前面正式</td></tr>
+    <tr><td><code>AF MAIN (PUSH)</code></td><td><code>96 7B 89 B9 97 A6 28 89 9F 29</code></td><td>本音率(押)</td></tr>
+    <tr><td><code>OFF</code> / <code>ON</code></td><td><code>90 D8 20 00</code> / <code>93 FC 00</code></td><td>单字 + 空格</td></tr>
+    <tr><td><code>MEM</code> / <code>&lt;MENU1&gt;</code></td><td><code>91 B6 20 20 00</code> / <code>96 DA 8E 9F 37 20 20 00</code></td><td>遒 / 遒7</td></tr>
+    <tr><td><code>EXIT</code>（17 字节槽）</td><td><code>8F 6F 20 20 00</code> + 填充</td><td>出</td></tr>
+  </table>
+  <p class="tiny">判定依据：同一批字节用 GBK/GB18030 解码全部乱码、用 Shift-JIS 解码得到可读汉字，说明改包者<b>用 Shift-JIS 双字节去寻址原有日文字模</b>。同时可见明显截断（<code>EXIT</code>→"出"、<code>15. REC</code>→"15. 存"），即槽宽写死、译文字数超限被裁。</p>
+
+  <div class="note">
+    <b>这一节最重要的事实</b>：中文 v7 相对官方 <b>没有一行代码改动</b>，改的只有界面字符串。所以"它变砖"不能用"代码写错了"解释——只能解释为：这些字符串在运行期不只是显示用，还参与启动逻辑（见 E 节 H1）。
+  </div>
+</div>
+
+<!-- ================= 第 2 页 ================= -->
+<div class="page">
+  <h2>D. Flash 双槽分析：为什么救不回来</h2>
+  <svg class="bar" viewBox="0 0 680 150" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+    <text x="0" y="14" font-size="11" fill="#444">8 MiB 整片布局（两机一致）</text>
+    <rect x="0" y="24" width="64" height="26" fill="#e8e8e8" stroke="#888" stroke-width="0.5"/>
+    <rect x="64" y="24" width="240" height="26" fill="#dbe7f5" stroke="#888" stroke-width="0.5"/>
+    <rect x="304" y="24" width="240" height="26" fill="#e6eef8" stroke="#888" stroke-width="0.5"/>
+    <rect x="544" y="24" width="72" height="26" fill="#fff" stroke="#888" stroke-width="0.5"/>
+    <text x="32" y="41" font-size="9.5" text-anchor="middle" fill="#111">引导区</text>
+    <text x="184" y="41" font-size="9.5" text-anchor="middle" fill="#111">槽 A  0x010000</text>
+    <text x="424" y="41" font-size="9.5" text-anchor="middle" fill="#111">槽 B  0x400000</text>
+    <text x="580" y="41" font-size="9.5" text-anchor="middle" fill="#111">标记区</text>
+    <text x="0" y="66" font-size="9" fill="#666">0x0 — 0xFFFF（64 KiB）</text>
+    <text x="544" y="66" font-size="9" fill="#666">0x7F0000 — 全 FF</text>
+    <text x="0" y="92" font-size="10" fill="#111">变砖机 123.bin：槽 A = 中文 v7，槽 B = 中文 v7（仅 1 字不同） → 无回退</text>
+    <rect x="64" y="100" width="240" height="16" fill="#b3261e" opacity="0.75"/>
+    <rect x="304" y="100" width="240" height="16" fill="#b3261e" opacity="0.5"/>
+    <text x="184" y="112" font-size="9" text-anchor="middle" fill="#fff">中文 v7</text>
+    <text x="424" y="112" font-size="9" text-anchor="middle" fill="#fff">中文 v7（近似副本）</text>
+    <text x="0" y="136" font-size="10" fill="#111">好机 2345.bin：槽 A = 官方 V4.91，槽 B = 官方 V4.51 → 保留旧版回退</text>
+    <rect x="64" y="140" width="240" height="8" fill="#0b5cab" opacity="0.75"/>
+    <rect x="304" y="140" width="240" height="8" fill="#9fc3e8"/>
+  </svg>
+
+  <table>
+    <tr><th style="width:26%">检查项</th><th style="width:34%">123.bin（变砖机）</th><th style="width:34%">2345.bin（好机）</th><th>判定</th></tr>
+    <tr><td>槽 A 长度头</td><td class="c">2,102,636</td><td class="c">2,102,636</td><td>与解压结果完全一致</td></tr>
+    <tr><td>槽 A 解码结果</td><td class="c"><b>= 中文 v7 镜像（逐字节相同）</b></td><td class="c">= 官方 V4.91</td><td>变砖机确实装着中文固件</td></tr>
+    <tr><td>槽 B 解码结果</td><td class="c">中文 v7，与 A 差 1 字节<br><span class="tiny">（镜像 0x1222F0：<code>37</code>'7' vs <code>31</code>'1'）</span></td><td class="c">官方 <b>V4.51</b>（旧版）</td><td><b>变砖机丢了原厂回退槽</b></td></tr>
+    <tr><td>A/B 差异率</td><td class="c">0.000%</td><td class="c">52.953%</td><td>判据明确</td></tr>
+    <tr><td>流末尾 64 字节</td><td class="c">64/64 为 0xFF</td><td class="c">64/64 为 0xFF</td><td><b>写入完整，无半写痕迹</b></td></tr>
+    <tr><td>引导区 0x0–0xFFFF</td><td class="c" colspan="2">两机逐字节一致（0 差异）</td><td>bootloader 正常，未损坏</td></tr>
+    <tr><td>标记区 0x7F0000</td><td class="c" colspan="2">两机均全 FF</td><td>该机常态，不是异常点</td></tr>
+  </table>
+
+  <div class="note">
+    <b>变砖机制（已确认部分）</b>：Icom 的 A/B 槽轮换会保留上一个版本的固件作为回退。这台机器被刷了<b>两次</b>中文固件
+    （两次构建仅差一个字符），第二次把原本存放官方旧版的槽 B 也覆盖了 → 两个槽都是不启动的中文固件 → 开机时无论选哪一槽都失败 → 黑屏、按键无响应。
+  </div>
+
+  <h3>顺带确认的两件事</h3>
+  <ul>
+    <li><b>8 MiB 内未发现每机独有数据</b>：两槽都是纯固件，标记区全 FF，无序列号/校准段。因此用同型号机器的整片镜像克隆<b>不会覆盖本机校准</b>；校准应另存于 IC4201（GT24C128B EEPROM）。</li>
+    <li><b>上次"IC4201 有 3.3 V 就说明供电正常"的推论要降级</b>：它只是 EEPROM 有电，与此机不启动无因果关系。真正原因现在有更直接的解释——固件本身不启动。</li>
+  </ul>
+</div>
+
+<!-- ================= 第 3 页 ================= -->
+<div class="page">
+  <h2>E. 失效机理：三个假设，按证据强度排序</h2>
+  <table>
+    <tr><th style="width:8%">编号</th><th style="width:26%">假设</th><th style="width:32%">支持证据</th><th style="width:34%">反对/未证实</th></tr>
+    <tr>
+      <td class="c"><b>H1</b><br><span class="tiny">最可能</span></td>
+      <td>被替换的字符串同时是运行期标识（设置项键值、状态枚举映射），启动时按字符串比对失败，初始化挂死</td>
+      <td>被改串里确有 <code>OFF</code>/<code>ON</code>/<code>MEM</code>/<code>DATA1 MOD</code> 这类功能性标识，不只是提示语；改动只落在文本表、代码零改动，却整机不启动</td>
+      <td>无法证伪：需要反汇编核对引用点（未做）</td>
+    </tr>
+    <tr>
+      <td class="c"><b>H2</b></td>
+      <td>升级过程被打断（掉电/拔线/接触不良）导致镜像不完整</td>
+      <td>—</td>
+      <td><b>证据不支持</b>：两槽长度头与实际解压长度完全吻合，流尾干净全 FF，无半写</td>
+    </tr>
+    <tr>
+      <td class="c"><b>H3</b></td>
+      <td>刷写之后的人为操作（拆焊、夹子、静电、探针短路）造成硬件损伤</td>
+      <td>机器已被拆、被夹、被探针多次</td>
+      <td>不能排除，且与"完全无指示"症状相符；需电压测量区分</td>
+    </tr>
+  </table>
+  <p class="tiny">H1 与 H3 的表现都是"上电全无反应"，静态分析无法区分。<b>唯一可靠的区分手段就是写入已知良好的镜像后通电观察</b>——这一步同时是修复动作，也是判据。</p>
+
+  <h2>F. 恢复方案（按顺序执行，每步有明确判据）</h2>
+  <table>
+    <tr><th style="width:6%">步</th><th style="width:24%">动作</th><th style="width:38%">操作要点</th><th style="width:32%">通过判据</th></tr>
+    <tr><td class="c">0</td><td>静态防护</td><td>断电、拔 DC、防静电手环、拆下天线；记录当前状态与读数</td><td>—</td></tr>
+    <tr><td class="c">1</td><td>留证</td><td><code>123.bin</code> 已备份，勿覆盖；另存一份只读副本</td><td>哈希 <code>88dcf553…</code> 一致</td></tr>
+    <tr><td class="c">2</td><td>认芯片</td><td>目标 <b>IC4171</b>（顶层，EN25QH64A，8 MiB）。<b>不要动 IC6211</b>（顶层另一颗同型号）与 IC4201（底层 EEPROM）</td><td>丝印/位号与手册坐标一致</td></tr>
+    <tr><td class="c">3</td><td>写入</td><td>编程器载入 <code>2345.bin</code> → 擦除 → 编程 → 校验，<b>连续 3 次校验通过</b></td><td>3/3 通过，失败即停</td></tr>
+    <tr><td class="c">4</td><td>复检</td><td><code>python ic7610_slotcheck.py 读回.bin</code>：槽 A 应为 V4.91、槽 B 应为 V4.51</td><td>A/B 差异率 ≈52.95%</td></tr>
+    <tr><td class="c">5</td><td>上机</td><td>先不接天线，接假负载，低功率；只按电源键</td><td>屏幕点亮、版本 v1.45</td></tr>
+    <tr><td class="c">6</td><td>功能</td><td>按键、菜单、接收、发射（小功率短时）</td><td>无异常噪声/RF 指标正常</td></tr>
+    <tr><td class="c">7</td><td>收尾</td><td>确认正常后，用官方 v1.45 走一次 USB 更新，让两槽都回到原厂版本，清掉克隆残留</td><td>更新成功、重启正常</td></tr>
+  </table>
+
+  <h3>若第 5 步仍全无反应（判据分支）</h3>
+  <ul>
+    <li>说明 <b>H3 成立</b>：故障不在这颗 Flash。停止再刷，转查 <code>13.6 V → V3R3H（IC1101）→ 复位 → 20.8/48 MHz 时钟 → PWRK/PWRS</code>，按随附的《分层测量记录表》逐项填。</li>
+    <li>若 <code>PWRK</code> 有跳变而 <code>PWRS</code> 无输出：CPU 未启动，重点查复位与时钟；若两者都无：查显示单元与 FPC。</li>
+    <li>不要用"再刷一次"来试错——每次擦写都增加焊盘与芯片损伤风险。</li>
+  </ul>
+
+  <div class="note">
+    <b>禁止事项</b>
+    <ul>
+      <li><b>不要再刷这份中文 .dat</b>。它的两处摘要已被改写，升级程序会接受，结果是把刚修好的机器再变砖一次。</li>
+      <li>不要把 <code>2345.bin</code> 写到 IC6211（DSP 侧 Flash）。两颗芯片型号容量完全相同，写错不报错。</li>
+      <li>不要带电插拔编程夹；EN25QH64A 为 3.3 V 器件，写入前用万用表确认编程器 VCC。</li>
+      <li>不要外传解码出的镜像——属 Icom 版权内容，仅限本机维修使用。</li>
+    </ul>
+  </div>
+
+  <h3>如果确实需要中文界面（正路）</h3>
+  <ol>
+    <li>不要直接改主镜像文本表：先反汇编确认每处字符串是否被代码引用为标识符（H1 的核心风险点）。</li>
+    <li>字模是日文点阵，中文需自建字库；字符集必须与固件的双字节寻址一致（本样本用 Shift-JIS 字节寻址）。</li>
+    <li>只写 <b>A 槽</b>，保留 B 槽原厂固件作为回退；这样即使新固件不启动，也还有最后一次机会。</li>
+    <li>上机前在 QEMU（RZ/A1 机器模型，jeskko/ic7300-homebrew）里跑通再动真机。</li>
+  </ol>
+
+  <h3>复现本文结论的命令</h3>
+  <p class="tiny"><code>git clone https://github.com/sq6emm/ic7610-bring-your-own-firmware</code><br>
+  <code>python icom_rza1_decode.py IC-7610_Chinese_v7.dat out_cn</code>　<code>python icom_rza1_decode.py 7610_145.dat out_of</code><br>
+  两个 <code>main.bin</code> 均为 2,102,636 B，逐字节比对得 9,950 B 差异 / 18 簇。<br>
+  <code>python ic7610_slotcheck.py 123.bin --ref 2345.bin</code>　→ 槽 A = 中文 v7、槽 B = 中文 v7（差 1 字节）。</p>
+
+  <div class="sig">
+    <div>分析人 / 日期</div>
+    <div>复核人 / 日期</div>
+    <div>结论（修复 / 转售后 / 继续查）</div>
+  </div>
+</div>
+
+<div class="printbar"><button onclick="window.print()">打印 / 另存 PDF</button></div>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>IC-7610 不开机 — 分层测量记录表</title>
+<style>
+  :root{
+    --ink:#111;
+    --ink2:#444;
+    --rule:#c9c9c9;
+    --band:#efefef;
+    --warn:#b3261e;
+    --info:#0b5cab;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:0;
+    font-family:"Microsoft YaHei","PingFang SC","Source Han Sans SC",sans-serif;
+    color:var(--ink);
+    font-size:11px;
+    line-height:1.5;
+    background:#fff;
+  }
+  .page{
+    width:210mm;
+    min-height:297mm;
+    padding:12mm 13mm 10mm 13mm;
+    margin:0 auto;
+    background:#fff;
+    page-break-after:always;
+    position:relative;
+  }
+  .page:last-child{page-break-after:auto;}
+
+  h1{font-size:17px; margin:0 0 2px 0; letter-spacing:.3px;}
+  h2{font-size:12.5px; margin:14px 0 6px; padding:3px 6px; background:var(--band);
+     border-left:3px solid var(--ink); letter-spacing:.3px;}
+  h3{font-size:11.5px; margin:9px 0 4px;}
+  p{margin:4px 0;}
+  .sub{font-size:10.5px; color:var(--ink2); margin:0 0 8px;}
+  .hdr{display:flex; justify-content:space-between; align-items:flex-end;
+       border-bottom:1.6px solid var(--ink); padding-bottom:5px;}
+  .hdr .meta{font-size:10px; color:var(--ink2); text-align:right; line-height:1.6;}
+  .hdr .meta span{display:inline-block; min-width:78px; border-bottom:1px dotted var(--rule);}
+
+  table{width:100%; border-collapse:collapse; font-size:10px; margin:4px 0 2px;}
+  th,td{border:1px solid var(--rule); padding:3px 5px; vertical-align:top;}
+  th{background:var(--band); font-weight:600; text-align:left;}
+  td.c{text-align:center;}
+  .tiny{font-size:9px; color:var(--ink2);}
+  .mk{font-size:9px; font-weight:700;}
+  .mk.ok{color:#1a6b2f;}
+  .mk.q{color:#9a6a00;}
+  .fill{background:#fcfcfc;}
+
+  .note{border:1px solid var(--rule); border-left:3px solid var(--warn);
+        padding:6px 8px; margin:7px 0; font-size:10px; background:#fafafa;}
+  .note.i{border-left-color:var(--info);}
+  .note b{color:var(--warn);}
+  .note.i b{color:var(--info);}
+  ul,ol{margin:4px 0 4px 16px; padding:0;}
+  li{margin:2px 0;}
+  .cols{display:flex; gap:10px;}
+  .cols>*{flex:1;}
+
+  .chain{width:100%; height:auto; display:block; margin:4px 0;}
+  .flow{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;}
+  .box{border:1px solid var(--rule); padding:6px 8px; font-size:10px;}
+  .box .t{font-weight:700; margin-bottom:3px;}
+  .box.a{border-left:3px solid var(--info);}
+  .box.b{border-left:3px solid var(--warn);}
+
+  .printbar{position:fixed; right:16px; bottom:16px; z-index:9;}
+  .printbar button{font:inherit; font-size:12px; padding:8px 14px; cursor:pointer;
+    border:1px solid #888; background:#fff; border-radius:3px;}
+  .sig{display:flex; gap:14px; margin-top:10px; font-size:10px; color:var(--ink2);}
+  .sig div{flex:1; border-bottom:1px solid var(--rule); padding-bottom:14px;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{font-size:10.5px;}
+    .page{width:auto; min-height:auto; padding:11mm 12mm; margin:0;}
+    .printbar{display:none;}
+    .note,.box{page-break-inside:avoid;}
+    table{page-break-inside:auto;}
+    tr{page-break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================ 第 1 页 ============================ -->
+<div class="page">
+
+  <div class="hdr">
+    <div>
+      <h1>IC-7610 不开机 · 分层测量记录表</h1>
+      <p class="sub">机型 Icom IC-7610　现象：按键全无效、无任何指示　配套：8&nbsp;MiB Flash 镜像比对（123.bin / 2345.bin）</p>
+    </div>
+    <div class="meta">
+      日期 <span></span><br>
+      机号 <span></span><br>
+      固件 <span></span>
+    </div>
+  </div>
+
+  <div class="note i" style="margin-top:8px;">
+    <b>本表对上一版结论的两处更正（依据：手册零件表文本 + 8-x 方框图）</b>
+    <ol style="margin-top:3px;">
+      <li><b>IC4201 不是主 Flash。</b>零件表 <code>4201IC 107.1/151.7 B TR-ZLI-2B128C24GT</code> 反查为 <b>GT24C128B（I²C EEPROM，128&nbsp;Kbit）</b>，位于板<b>底层</b>。主 CPU 的 SPI Flash 是 <b>IC4171（EN25QH64A，8&nbsp;MiB，顶层）</b>。你量到的 IC4201 第 8 脚 3.3&nbsp;V 是 EEPROM 的 VCC，只能证明 EEPROM 有电。</li>
+      <li><b>不存在“H3R3V / +3R3V 两路 3.3V”这个说法。</b>手册方框图明确写 <code>V3R3H REG 1101IC</code>、<code>V3R3F REG 1141IC</code>、<code>V3R3AD REG 1161IC</code>、<code>V3R3USB REG 1131IC</code>。上一版把旋转文字误读成 H3R3V / +3R3V，已更正为按位号定位各轨。</li>
+    </ol>
+  </div>
+
+  <h2>A. 关键器件定位（零件表确认，请先按丝印核对再动手）</h2>
+  <table>
+    <tr>
+      <th style="width:13%">位号</th><th style="width:15%">型号</th><th style="width:9%">板面</th>
+      <th style="width:12%">坐标 x/y</th><th style="width:26%">作用</th><th style="width:25%">判断依据</th>
+    </tr>
+    <tr>
+      <td class="c"><b>IC4171</b></td><td>EN25QH64A</td><td class="c">顶层</td><td class="c">114.4 / 163.8</td>
+      <td><b>主 CPU（RZ/A1）SPI Flash，8&nbsp;MiB</b><br>CS=1 DO=2 WP=3 VSS=4 DI=5 CLK=6 HOLD=7 <b>VCC=8</b></td>
+      <td class="tiny">料号 1130018090；总线信号 RZM_SFL*、SCPSEL，属 CPU 侧</td>
+    </tr>
+    <tr>
+      <td class="c"><b>IC6211</b></td><td>EN25QH64A</td><td class="c">顶层</td><td class="c">173.2 / 125.6</td>
+      <td><b>第二颗同型号 8&nbsp;MiB Flash</b>（DSP 侧）<br>用途待核实</td>
+      <td class="tiny">同一料号 1130018090；总线信号 4D_RZD，属 DSP 侧</td>
+    </tr>
+    <tr>
+      <td class="c"><b>IC4201</b></td><td>GT24C128B</td><td class="c">底层</td><td class="c">107.1 / 151.7</td>
+      <td>I²C EEPROM 128&nbsp;Kbit / 16&nbsp;KiB<br>推断存放整机配置与校准数据</td>
+      <td class="tiny">料号 1130016621；同平台 IC-7300 对应件为 IC351（GT24C128B）</td>
+    </tr>
+    <tr>
+      <td class="c"><b>IC1101</b></td><td>REG（料号 1180004230）</td><td class="c">顶层</td><td class="c">10.6 / 90.4</td>
+      <td><b>V3R3H 稳压器</b>（主 3.3&nbsp;V 轨）</td>
+      <td class="tiny">方框图 8-x：<code>V3R3H REG 1101IC</code></td>
+    </tr>
+  </table>
+  <p class="tiny"><span class="mk ok">■ 已确认</span> = 零件表/方框图文字直接支持；<span class="mk q">▲ 待核实</span> = 需实测或丝印核对。本机手头手册<b>无完整电路原理图</b>（仅 7-x 布局、8-x 方框图、9-x 接线、10-x 电压图），故任何“某脚接某网络”的判断都需实测确认。</p>
+
+  <h2>B. 供电链路与断点位置</h2>
+  <svg class="chain" viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+    <defs>
+      <marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+        <path d="M0,0 L7,3.5 L0,7 z" fill="#444"/>
+      </marker>
+    </defs>
+    <!-- row 1 -->
+    <rect x="4" y="8" width="96" height="34" fill="#fff" stroke="#111"/>
+    <text x="52" y="22" text-anchor="middle" font-size="10" font-weight="700">DC 13.8 V</text>
+    <text x="52" y="35" text-anchor="middle" font-size="8.5" fill="#555">电源座 / 保险</text>
+
+    <rect x="128" y="8" width="104" height="34" fill="#fff" stroke="#111"/>
+    <text x="180" y="22" text-anchor="middle" font-size="10" font-weight="700">PA 单元 Q43x</text>
+    <text x="180" y="35" text-anchor="middle" font-size="8.5" fill="#555">PWRS 控制 待核实</text>
+
+    <rect x="260" y="8" width="104" height="34" fill="#fff" stroke="#111"/>
+    <text x="312" y="22" text-anchor="middle" font-size="10" font-weight="700">MAIN 13.6 V</text>
+    <text x="312" y="35" text-anchor="middle" font-size="8.5" fill="#555">主基板入口</text>
+
+    <rect x="392" y="8" width="120" height="34" fill="#fff" stroke="#111"/>
+    <text x="452" y="22" text-anchor="middle" font-size="10" font-weight="700">各稳压器</text>
+    <text x="452" y="35" text-anchor="middle" font-size="8.5" fill="#555">IC1101 / 1141 / 1161 …</text>
+
+    <rect x="540" y="8" width="136" height="34" fill="#f7f7f7" stroke="#111"/>
+    <text x="608" y="22" text-anchor="middle" font-size="10" font-weight="700">V3R3H 等 3.3 V 轨</text>
+    <text x="608" y="35" text-anchor="middle" font-size="8.5" fill="#555">IC1101 输出</text>
+
+    <line x1="100" y1="25" x2="126" y2="25" stroke="#444" stroke-width="1.2" marker-end="url(#ar)"/>
+    <line x1="232" y1="25" x2="258" y2="25" stroke="#444" stroke-width="1.2" marker-end="url(#ar)"/>
+    <line x1="364" y1="25" x2="390" y2="25" stroke="#444" stroke-width="1.2" marker-end="url(#ar)"/>
+    <line x1="512" y1="25" x2="538" y2="25" stroke="#444" stroke-width="1.2" marker-end="url(#ar)"/>
+
+    <!-- row 2 -->
+    <rect x="128" y="86" width="104" height="34" fill="#fff" stroke="#111"/>
+    <text x="180" y="100" text-anchor="middle" font-size="10" font-weight="700">按键 / 显示单元</text>
+    <text x="180" y="113" text-anchor="middle" font-size="8.5" fill="#555">PWRK →</text>
+
+    <rect x="260" y="86" width="104" height="34" fill="#fff" stroke="#111"/>
+    <text x="312" y="100" text-anchor="middle" font-size="10" font-weight="700">CPU RZ/A1</text>
+    <text x="312" y="113" text-anchor="middle" font-size="8.5" fill="#555">回送 PWRS →</text>
+
+    <rect x="392" y="86" width="120" height="34" fill="#fff" stroke="#111"/>
+    <text x="452" y="100" text-anchor="middle" font-size="10" font-weight="700">IC4171 主 Flash</text>
+    <text x="452" y="113" text-anchor="middle" font-size="8.5" fill="#555">EN25QH64A / 8 MiB</text>
+
+    <rect x="540" y="86" width="136" height="34" fill="#fff" stroke="#111"/>
+    <text x="608" y="100" text-anchor="middle" font-size="10" font-weight="700">IC4201 EEPROM</text>
+    <text x="608" y="113" text-anchor="middle" font-size="8.5" fill="#555">GT24C128B</text>
+
+    <path d="M180,84 L180,44" stroke="#b3261e" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+    <text x="186" y="68" font-size="8.5" fill="#b3261e">PWRS 上行</text>
+    <path d="M312,84 L312,44" stroke="#444" stroke-width="1.2" fill="none" marker-end="url(#ar)"/>
+    <path d="M364,103 L390,103" stroke="#444" stroke-width="1.2" fill="none" marker-end="url(#ar)"/>
+    <path d="M512,103 L538,103" stroke="#444" stroke-width="1.2" fill="none" marker-end="url(#ar)"/>
+    <text x="452" y="145" text-anchor="middle" font-size="8.5" fill="#555">↑ 二者供电均来自 3.3 V 轨（具体哪一路需实测）</text>
+    <text x="4" y="180" font-size="8.5" fill="#666">红线上任何一处断开 → 整机停待机、无显示、无按键反应（与日本维修案例同型）。</text>
+    <text x="4" y="192" font-size="8.5" fill="#666">注：本机手册无完整原理图，Q43x 位号与作用为方框图 + 外部案例综合，属待核实项。</text>
+  </svg>
+
+  <h2>C. 分层测量记录（自上而下，逐级排除；实测栏现场手填）</h2>
+  <table>
+    <tr>
+      <th style="width:4%">#</th><th style="width:8%">层级</th><th style="width:29%">测点 / 位号</th>
+      <th style="width:17%">参考值</th><th style="width:13%">实测</th><th style="width:7%">判定</th>
+      <th style="width:22%">异常指向</th>
+    </tr>
+    <tr><td class="c">1</td><td>输入</td><td>DC 13.8 V 输入座</td><td>13.8 V ±0.5</td><td class="fill"></td><td class="c fill"></td><td>低于 12.5 V → 电源/保险/线缆</td></tr>
+    <tr><td class="c">2</td><td>输入</td><td>PA → MAIN 13.6 V 入口</td><td>≈13.6 V</td><td class="fill"></td><td class="c fill"></td><td>0 V → PWRS 链路或 Q43x 未导通</td></tr>
+    <tr><td class="c">3</td><td>控制</td><td>按键瞬间 PWRK（接插件处）</td><td>有电平跳变</td><td class="fill"></td><td class="c fill"></td><td>无跳变 → 显示单元/排线/按键</td></tr>
+    <tr><td class="c">4</td><td>控制</td><td>按键瞬间 PWRS（PA 侧控制极）</td><td>0 → 3.3 V 跳变</td><td class="fill"></td><td class="c fill"></td><td>无 → CPU 未启动，或 PWRS 走线断</td></tr>
+    <tr><td class="c">5</td><td>稳压</td><td>IC1101 VIN</td><td>按图纸<span class="tiny">（待核实）</span></td><td class="fill"></td><td class="c fill"></td><td>无输入 → 上游轨缺失</td></tr>
+    <tr><td class="c">6</td><td>稳压</td><td>IC1101 VOUT（V3R3H）</td><td>3.30 V ±0.10</td><td class="fill"></td><td class="c fill"></td><td>0 V → 主 3.3 V 未建立</td></tr>
+    <tr><td class="c">7</td><td>固件</td><td><b>IC4171 pin8 VCC</b></td><td>3.3 V</td><td class="fill"></td><td class="c fill"></td><td>0 V → 该 Flash 无供电（不等于整机无电）</td></tr>
+    <tr><td class="c">8</td><td>固件</td><td>IC4171 pin1 /CS 静态电平</td><td>≈3.3 V（上拉）</td><td class="fill"></td><td class="c fill"></td><td>0 V → 被拉低/短路/焊盘连锡</td></tr>
+    <tr><td class="c">9</td><td>固件</td><td>IC4171 pin6 CLK（上电瞬间）</td><td>有脉冲串</td><td class="fill"></td><td class="c fill"></td><td>无 → CPU 未访问 Flash（<b>示波器</b>）</td></tr>
+    <tr><td class="c">10</td><td>固件</td><td>IC6211 pin8 VCC</td><td>3.3 V</td><td class="fill"></td><td class="c fill"></td><td>0 V → DSP 侧闪存供电缺失</td></tr>
+    <tr><td class="c">11</td><td>配置</td><td><b>IC4201 pin8 VCC</b>（已测 3.3 V）</td><td>3.3 V</td><td class="fill"></td><td class="c fill"></td><td>此处已确认 3.3 V，仅证明 EEPROM 有电</td></tr>
+    <tr><td class="c">12</td><td>配置</td><td>IC4201 pin5 SDA / pin6 SCL（上电瞬间）</td><td>有通信活动</td><td class="fill"></td><td class="c fill"></td><td>无 → CPU 未读取 EEPROM</td></tr>
+    <tr><td class="c">13</td><td>启动</td><td>RZ/A1 复位脚</td><td>上电后释放为高</td><td class="fill"></td><td class="c fill"></td><td>恒低 → 复位电路/看门狗</td></tr>
+    <tr><td class="c">14</td><td>启动</td><td>主时钟 20.8 MHz / 48 MHz</td><td>有稳定波形</td><td class="fill"></td><td class="c fill"></td><td>无 → 晶振/时钟电路</td></tr>
+    <tr><td class="c">15</td><td>启动</td><td>V1R+1 (1.2 V) / V18R1H (1.8 V)</td><td>1.2 V / 1.8 V</td><td class="fill"></td><td class="c fill"></td><td>缺失 → 内核/IO 供电不全</td></tr>
+    <tr><td class="c">16</td><td>人机</td><td>显示单元供电 + FPC 排线</td><td>有电压、排线到位无折伤</td><td class="fill"></td><td class="c fill"></td><td>无 → 前面板链路（拆装损伤重点排查）</td></tr>
+  </table>
+  <p class="tiny">判定栏填 OK / NG；NG 时在“异常指向”后追加实测现象（如 0 V、0.7 V、抖动）。第 3、4 项需两人配合：一人按键，一人持表。</p>
+
+</div>
+
+<!-- ============================ 第 2 页 ============================ -->
+<div class="page">
+
+  <h2>D. 判读分支（按测量结果对号入座，不要跳步）</h2>
+
+  <div class="flow">
+    <div class="box a">
+      <div class="t">分支 1　#2 有 13.6 V、#4 <b>无</b> PWRS 跳变</div>
+      CPU 未启动，或 PWRS 走线断。<br>
+      下一步：先做 #6 确认 V3R3H 是否存在 → 再做 #13 / #14 / #9 / #12。<br>
+      <span class="tiny">若 #6 为 0 V，问题在电源而非固件，<b>不要刷 Flash</b>。</span>
+    </div>
+    <div class="box a">
+      <div class="t">分支 2　#4 有 PWRS、各路 3.3 V 正常、仍无显示</div>
+      电源链路已通，故障在 CPU 启动或人机界面。<br>
+      下一步：#13 复位 → #14 时钟 → #9 Flash 访问 → #16 排线。<br>
+      <span class="tiny">拆装过芯片的机器，优先怀疑 #16 与焊盘，其次才怀疑固件。</span>
+    </div>
+    <div class="box b">
+      <div class="t">分支 3　#7 / #8 异常（Flash 无电或 /CS 被拉低）</div>
+      主 Flash 供电或总线异常，属可修复的板级故障。<br>
+      下一步：查 47 Ω 串阻与去耦电容（C601 一类）、焊盘连锡、CS 上拉。<br>
+      <span class="tiny">这种情况重刷 Flash 无效，先修供电与短路。</span>
+    </div>
+    <div class="box b">
+      <div class="t">分支 4　#5–#15 全部正常、仍不启动</div>
+      才轮到固件。且必须先分清：<b>写的是 IC4171 还是 IC6211</b>。<br>
+      两颗同为 EN25QH64A / 8 MiB，容量与型号完全一致，写错位置不会报错。<br>
+      <span class="tiny">确认方式：按顶层坐标定位，或比对镜像首 64 字节与已知 CPU 镜像。</span>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:10px;">
+    <b>高危提示（写入前必读）</b>
+    <ul>
+      <li><b>两颗 Flash 型号相同、互为“陷阱”。</b>IC4171 属 CPU 侧（RZM_SFL* / SCPSEL），IC6211 属 DSP 侧（4D_RZD）。写错位置，机器依旧不开机，且会破坏原本完好的另一份固件。</li>
+      <li><b>写入是破坏性操作。</b>执行前必须满足：123.bin 备份可用、芯片确认为 3.3 V 器件、编程器 VCC 实测 3.3 V、夹具接触稳定。</li>
+      <li><b>擦除 → 编程 → 校验 必须连续三次全通过</b>，任一次失败即停止，不得直接上机。</li>
+      <li>上机首次通电：不接天线、接假负载、低功率，先看开机与版本号，再逐步加载。</li>
+      <li>EEPROM（IC4201）内的整机配置/校准数据<b>不在 8 MiB 镜像内</b>，克隆 Flash 不会带走它；反之若 EEPROM 损坏，刷 Flash 也无法恢复。</li>
+    </ul>
+  </div>
+
+  <h2>E. 回滚与变更记录</h2>
+  <table>
+    <tr><th style="width:14%">项目</th><th>内容</th></tr>
+    <tr><td>回滚手段</td><td>重新写入原始 <code>123.bin</code>（变砖机原片镜像，8,388,608 B）；拆下的原片保留为物理回滚件，不得混放</td></tr>
+    <tr><td>镜像校验</td><td>写入前后各算一次 SHA-256，与文件记录值比对；三次校验一致方可上机</td></tr>
+    <tr><td>目标芯片</td><td>□ IC4171（顶层 114.4/163.8）　□ IC6211（顶层 173.2/125.6）　<b>勾选后执行</b></td></tr>
+    <tr><td>执行前提</td><td>□ 已断开 DC 输入　□ 夹具接触确认　□ 编程器 3.3 V 实测　□ 原片已备份</td></tr>
+    <tr><td>变更单号</td><td class="fill"></td></tr>
+  </table>
+
+  <div class="sig">
+    <div>测量人 / 日期</div>
+    <div>复核人 / 日期</div>
+    <div>结论（修好 / 转售后 / 继续查）</div>
+  </div>
+
+  <p class="tiny" style="margin-top:12px;">
+    依据资料：IC-7610 Service Manual — 零件表（位号/型号/坐标）、8-x 方框图（电源轨与稳压器归属）、10-8 电压图（IC4171 引脚与 VCC）、10-20/21 PA 单元电压标注。
+    本机手册不含完整原理图，表中标“待核实”的项目请以实机测量为准，不要据本表直接焊接或改线。
+  </p>
+</div>
+
+<div class="printbar"><button onclick="window.print()">打印 / 另存 PDF</button></div>
+
+</body>
+</html>

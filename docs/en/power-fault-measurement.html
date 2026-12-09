@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IC-7610 No-Power Fault — Layered Measurement Sheet</title>
+<style>
+  :root{
+    --ink:#111;
+    --ink2:#444;
+    --rule:#c9c9c9;
+    --band:#efefef;
+    --warn:#b3261e;
+    --info:#0b5cab;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:0;
+    font-family:"Inter","Segoe UI",system-ui,sans-serif;
+    color:var(--ink);
+    font-size:11px;
+    line-height:1.5;
+    background:#fff;
+  }
+  .page{
+    width:210mm;
+    min-height:297mm;
+    padding:12mm 13mm 10mm 13mm;
+    margin:0 auto;
+    background:#fff;
+    page-break-after:always;
+    position:relative;
+  }
+  .page:last-child{page-break-after:auto;}
+
+  h1{font-size:17px; margin:0 0 2px 0; letter-spacing:.3px;}
+  h2{font-size:12.5px; margin:14px 0 6px; padding:3px 6px; background:var(--band);
+     border-left:3px solid var(--ink); letter-spacing:.3px;}
+  h3{font-size:11.5px; margin:9px 0 4px;}
+  p{margin:4px 0;}
+  .sub{font-size:10.5px; color:var(--ink2); margin:0 0 8px;}
+  .hdr{display:flex; justify-content:space-between; align-items:flex-end;
+       border-bottom:1.6px solid var(--ink); padding-bottom:5px;}
+  .hdr .meta{font-size:10px; color:var(--ink2); text-align:right; line-height:1.6;}
+  .hdr .meta span{display:inline-block; min-width:78px; border-bottom:1px dotted var(--rule);}
+
+  table{width:100%; border-collapse:collapse; font-size:10px; margin:4px 0 2px;}
+  th,td{border:1px solid var(--rule); padding:3px 5px; vertical-align:top;}
+  th{background:var(--band); font-weight:600; text-align:left;}
+  td.c{text-align:center;}
+  .tiny{font-size:9px; color:var(--ink2);}
+  .mk{font-size:9px; font-weight:700;}
+  .mk.ok{color:#1a6b2f;}
+  .mk.q{color:#9a6a00;}
+  .fill{background:#fcfcfc;}
+
+  .note{border:1px solid var(--rule); border-left:3px solid var(--warn);
+        padding:6px 8px; margin:7px 0; font-size:10px; background:#fafafa;}
+  .note.i{border-left-color:var(--info);}
+  .note b{color:var(--warn);}
+  .note.i b{color:var(--info);}
+  ul,ol{margin:4px 0 4px 16px; padding:0;}
+  li{margin:2px 0;}
+  .cols{display:flex; gap:10px;}
+  .cols>*{flex:1;}
+
+  .chain{width:100%; height:auto; display:block; margin:4px 0;}
+  .flow{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;}
+  .box{border:1px solid var(--rule); padding:6px 8px; font-size:10px;}
+  .box .t{font-weight:700; margin-bottom:3px;}
+  .box.a{border-left:3px solid var(--info);}
+  .box.b{border-left:3px solid var(--warn);}
+
+  .printbar{position:fixed; right:16px; bottom:16px; z-index:9;}
+  .printbar button{font:inherit; font-size:12px; padding:8px 14px; cursor:pointer;
+    border:1px solid #888; background:#fff; border-radius:3px;}
+  .sig{display:flex; gap:14px; margin-top:10px; font-size:10px; color:var(--ink2);}
+  .sig div{flex:1; border-bottom:1px solid var(--rule); padding-bottom:14px;}
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{font-size:10.5px;}
+    .page{width:auto; min-height:auto; padding:11mm 12mm; margin:0;}
+    .printbar{display:none;}
+    .note,.box{page-break-inside:avoid;}
+    table{page-break-inside:auto;}
+    tr{page-break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================ Page 1 ============================ -->
+<div class="page">
+
+  <div class="hdr">
+    <div>
+      <h1>IC-7610 fails to power on · layered measurement sheet</h1>
+      <p class="sub">Model Icom IC-7610　Symptom: all keys dead, no indication of any kind　Companion to: 8&nbsp;MiB flash image comparison (123.bin / 2345.bin)</p>
+    </div>
+    <div class="meta">
+      Date <span></span><br>
+      Serial <span></span><br>
+      Firmware <span></span>
+    </div>
+  </div>
+
+  <div class="note i" style="margin-top:8px;">
+    <b>Two corrections to the previous revision of this sheet (basis: parts list text + 8-x block diagram)</b>
+    <ol style="margin-top:3px;">
+      <li><b>IC4201 is not the main flash.</b> Parts list entry <code>4201IC 107.1/151.7 B TR-ZLI-2B128C24GT</code> resolves to <b>GT24C128B (I²C EEPROM, 128&nbsp;Kbit)</b> on the <b>bottom</b> layer. The main CPU SPI flash is <b>IC4171 (EN25QH64A, 8&nbsp;MiB, top layer)</b>. The 3.3&nbsp;V measured on IC4201 pin 8 is the EEPROM's VCC and proves only that the EEPROM is powered.</li>
+      <li><b>There is no such thing as "H3R3V / +3R3V, two 3.3 V rails".</b> The block diagram explicitly lists <code>V3R3H REG 1101IC</code>, <code>V3R3F REG 1141IC</code>, <code>V3R3AD REG 1161IC</code>, <code>V3R3USB REG 1131IC</code>. The previous revision misread rotated text as H3R3V / +3R3V; rails are now identified by designator.</li>
+    </ol>
+  </div>
+
+  <h2>A. Key component locations (confirmed from the parts list — verify against silkscreen before touching anything)</h2>
+  <table>
+    <tr>
+      <th style="width:13%">Ref</th><th style="width:15%">Part</th><th style="width:9%">Layer</th>
+      <th style="width:12%">Coord x/y</th><th style="width:26%">Function</th><th style="width:25%">Basis</th>
+    </tr>
+    <tr>
+      <td class="c"><b>IC4171</b></td><td>EN25QH64A</td><td class="c">Top</td><td class="c">114.4 / 163.8</td>
+      <td><b>Main CPU (RZ/A1) SPI flash, 8&nbsp;MiB</b><br>CS=1 DO=2 WP=3 VSS=4 DI=5 CLK=6 HOLD=7 <b>VCC=8</b></td>
+      <td class="tiny">Part no. 1130018090; bus nets RZM_SFL*, SCPSEL — CPU side</td>
+    </tr>
+    <tr>
+      <td class="c"><b>IC6211</b></td><td>EN25QH64A</td><td class="c">Top</td><td class="c">173.2 / 125.6</td>
+      <td><b>Second flash of the same type, 8&nbsp;MiB</b> (DSP side)<br>Role unverified</td>
+      <td class="tiny">Same part no. 1130018090; bus net 4D_RZD — DSP side</td>
+    </tr>
+    <tr>
+      <td class="c"><b>IC4201</b></td><td>GT24C128B</td><td class="c">Bottom</td><td class="c">107.1 / 151.7</td>
+      <td>I²C EEPROM 128&nbsp;Kbit / 16&nbsp;KiB<br>Presumed to hold unit configuration and calibration</td>
+      <td class="tiny">Part no. 1130016621; the IC-7300 equivalent is IC351 (GT24C128B)</td>
+    </tr>
+    <tr>
+      <td class="c"><b>IC1101</b></td><td>REG (part no. 1180004230)</td><td class="c">Top</td><td class="c">10.6 / 90.4</td>
+      <td><b>V3R3H regulator</b> (main 3.3&nbsp;V rail)</td>
+      <td class="tiny">Block diagram 8-x: <code>V3R3H REG 1101IC</code></td>
+    </tr>
+  </table>
+  <p class="tiny"><span class="mk ok">■ Confirmed</span> = directly supported by parts list / block diagram text; <span class="mk q">▲ Unverified</span> = needs measurement or silkscreen check. The manual at hand contains <b>no complete schematic</b> (only 7-x layouts, 8-x block diagrams, 9-x wiring, 10-x voltage maps), so any claim of "this pin goes to that net" must be confirmed by measurement.</p>
+
+  <h2>B. Power chain and break points</h2>
+  <svg class="chain" viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Segoe UI,sans-serif">
+    <defs>
+      <marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+        <path d="M0,0 L7,3.5 L0,7 z" fill="#444"/>
+      </marker>
+    </defs>
+    <!-- row 1 -->
+    <rect x="4" y="8" width="96" height="34" fill="#fff" stroke="#111"/>
+    <text x="52" y="22" text-anchor="middle" font-size="10" font-weight="700">DC 13.8 V</text>
+    <text x="52" y="35" text-anchor="middle" font-size="8.5" fill="#555">jack / fuse</text>
+
+    <rect x="128" y="8" width="104" height="34" fill="#fff" stroke="#111"/>
+    <text x="180" y="22" text-anchor="middle" font-size="10" font-weight="700">PA unit Q43x</text>
+    <text x="180" y="35" text-anchor="middle" font-size="8.5" fill="#555">PWRS control, unverified</text>
+
+    <rect x="260" y="8" width="104" height="34" fill="#fff" stroke="#111"/>
+    <text x="312" y="22" text-anchor="middle" font-size="10" font-weight="700">MAIN 13.6 V</text>
+    <text x="312" y="35" text-anchor="middle" font-size="8.5" fill="#555">main board input</text>
+
+    <rect x="392" y="8" width="120" height="34" fill="#fff" stroke="#111"/>
+    <text x="452" y="22" text-anchor="middle" font-size="10" font-weight="700">Regulators</text>
+    <text x="452" y="35" text-anchor="middle" font-size="8.5" fill="#555">IC1101 / 1141 / 1161 …</text>
+
+    <rect x="540" y="8" width="136" height="34" fill="#f7f7f7" stroke="#111"/>
+    <text x="608" y="22" text-anchor="middle" font-size="10" font-weight="700">V3R3H and 3.3 V rails</text>
+    <text x="608" y="35" text-anchor="middle" font-size="8.5" fill="#555">IC1101 output</text>
+
+    <line x1="100" y1="25" x2="126" y2="25" stroke="#444" stroke-width="1.2" marker-end="url(#ar)"/>
+    <line x1="232" y1="25" x2="258" y2="25" stroke="#444" stroke-width="1.2" marker-end="url(#ar)"/>
+    <line x1="364" y1="25" x2="390" y2="25" stroke="#444" stroke-width="1.2" marker-end="url(#ar)"/>
+    <line x1="512" y1="25" x2="538" y2="25" stroke="#444" stroke-width="1.2" marker-end="url(#ar)"/>
+
+    <!-- row 2 -->
+    <rect x="128" y="86" width="104" height="34" fill="#fff" stroke="#111"/>
+    <text x="180" y="100" text-anchor="middle" font-size="10" font-weight="700">Key / display unit</text>
+    <text x="180" y="113" text-anchor="middle" font-size="8.5" fill="#555">PWRK →</text>
+
+    <rect x="260" y="86" width="104" height="34" fill="#fff" stroke="#111"/>
+    <text x="312" y="100" text-anchor="middle" font-size="10" font-weight="700">CPU RZ/A1</text>
+    <text x="312" y="113" text-anchor="middle" font-size="8.5" fill="#555">returns PWRS →</text>
+
+    <rect x="392" y="86" width="120" height="34" fill="#fff" stroke="#111"/>
+    <text x="452" y="100" text-anchor="middle" font-size="10" font-weight="700">IC4171 main flash</text>
+    <text x="452" y="113" text-anchor="middle" font-size="8.5" fill="#555">EN25QH64A / 8 MiB</text>
+
+    <rect x="540" y="86" width="136" height="34" fill="#fff" stroke="#111"/>
+    <text x="608" y="100" text-anchor="middle" font-size="10" font-weight="700">IC4201 EEPROM</text>
+    <text x="608" y="113" text-anchor="middle" font-size="8.5" fill="#555">GT24C128B</text>
+
+    <path d="M180,84 L180,44" stroke="#b3261e" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+    <text x="186" y="68" font-size="8.5" fill="#b3261e">PWRS upstream</text>
+    <path d="M312,84 L312,44" stroke="#444" stroke-width="1.2" fill="none" marker-end="url(#ar)"/>
+    <path d="M364,103 L390,103" stroke="#444" stroke-width="1.2" fill="none" marker-end="url(#ar)"/>
+    <path d="M512,103 L538,103" stroke="#444" stroke-width="1.2" fill="none" marker-end="url(#ar)"/>
+    <text x="452" y="145" text-anchor="middle" font-size="8.5" fill="#555">↑ both are fed from 3.3 V rails (which rail exactly needs measurement)</text>
+    <text x="4" y="180" font-size="8.5" fill="#666">A break anywhere on the red path leaves the unit in standby: no display, no key response (same pattern as the Japanese repair case).</text>
+    <text x="4" y="192" font-size="8.5" fill="#666">Note: this manual has no full schematic; the Q43x designator and its role are inferred from the block diagram plus an external case — treat as unverified.</text>
+  </svg>
+
+  <h2>C. Layered measurement log (top-down, eliminate level by level; measured column filled in on site)</h2>
+  <table>
+    <tr>
+      <th style="width:4%">#</th><th style="width:8%">Level</th><th style="width:29%">Test point / ref</th>
+      <th style="width:17%">Reference</th><th style="width:13%">Measured</th><th style="width:7%">Verdict</th>
+      <th style="width:22%">If abnormal, look at</th>
+    </tr>
+    <tr><td class="c">1</td><td>Input</td><td>DC 13.8 V input jack</td><td>13.8 V ±0.5</td><td class="fill"></td><td class="c fill"></td><td>below 12.5 V → PSU / fuse / cable</td></tr>
+    <tr><td class="c">2</td><td>Input</td><td>PA → MAIN 13.6 V input</td><td>≈13.6 V</td><td class="fill"></td><td class="c fill"></td><td>0 V → PWRS path or Q43x not conducting</td></tr>
+    <tr><td class="c">3</td><td>Control</td><td>PWRK at connector, at key press</td><td>level transition</td><td class="fill"></td><td class="c fill"></td><td>no transition → display unit / FPC / key</td></tr>
+    <tr><td class="c">4</td><td>Control</td><td>PWRS at PA side, at key press</td><td>0 → 3.3 V transition</td><td class="fill"></td><td class="c fill"></td><td>none → CPU did not start, or PWRS trace open</td></tr>
+    <tr><td class="c">5</td><td>Regulator</td><td>IC1101 VIN</td><td>per drawing <span class="tiny">(unverified)</span></td><td class="fill"></td><td class="c fill"></td><td>no input → upstream rail missing</td></tr>
+    <tr><td class="c">6</td><td>Regulator</td><td>IC1101 VOUT (V3R3H)</td><td>3.30 V ±0.10</td><td class="fill"></td><td class="c fill"></td><td>0 V → main 3.3 V never established</td></tr>
+    <tr><td class="c">7</td><td>Firmware</td><td><b>IC4171 pin8 VCC</b></td><td>3.3 V</td><td class="fill"></td><td class="c fill"></td><td>0 V → this flash unpowered (does not mean the unit is unpowered)</td></tr>
+    <tr><td class="c">8</td><td>Firmware</td><td>IC4171 pin1 /CS static level</td><td>≈3.3 V (pulled up)</td><td class="fill"></td><td class="c fill"></td><td>0 V → held low / short / solder bridge</td></tr>
+    <tr><td class="c">9</td><td>Firmware</td><td>IC4171 pin6 CLK (at power-up)</td><td>burst present</td><td class="fill"></td><td class="c fill"></td><td>none → CPU never accesses flash (<b>scope needed</b>)</td></tr>
+    <tr><td class="c">10</td><td>Firmware</td><td>IC6211 pin8 VCC</td><td>3.3 V</td><td class="fill"></td><td class="c fill"></td><td>0 V → DSP-side flash unpowered</td></tr>
+    <tr><td class="c">11</td><td>Config</td><td><b>IC4201 pin8 VCC</b> (already measured 3.3 V)</td><td>3.3 V</td><td class="fill"></td><td class="c fill"></td><td>3.3 V confirmed here — proves only that the EEPROM is powered</td></tr>
+    <tr><td class="c">12</td><td>Config</td><td>IC4201 pin5 SDA / pin6 SCL (at power-up)</td><td>bus activity present</td><td class="fill"></td><td class="c fill"></td><td>none → CPU never reads the EEPROM</td></tr>
+    <tr><td class="c">13</td><td>Boot</td><td>RZ/A1 reset pin</td><td>released high after power-up</td><td class="fill"></td><td class="c fill"></td><td>stuck low → reset circuit / watchdog</td></tr>
+    <tr><td class="c">14</td><td>Boot</td><td>Main clock 20.8 MHz / 48 MHz</td><td>stable waveform</td><td class="fill"></td><td class="c fill"></td><td>none → crystal / clock circuit</td></tr>
+    <tr><td class="c">15</td><td>Boot</td><td>V1R+1 (1.2 V) / V18R1H (1.8 V)</td><td>1.2 V / 1.8 V</td><td class="fill"></td><td class="c fill"></td><td>missing → core / IO supply incomplete</td></tr>
+    <tr><td class="c">16</td><td>HMI</td><td>Display unit supply + FPC cable</td><td>voltage present, cable seated and undamaged</td><td class="fill"></td><td class="c fill"></td><td>none → front panel path (prime suspect after disassembly)</td></tr>
+  </table>
+  <p class="tiny">Enter OK / NG in the verdict column; for NG, append the observed value after the "look at" note (e.g. 0 V, 0.7 V, unstable). Items 3 and 4 need two people: one presses the key, one holds the meter.</p>
+
+</div>
+
+<!-- ============================ Page 2 ============================ -->
+<div class="page">
+
+  <h2>D. Decision branches (match your measurements; do not skip steps)</h2>
+
+  <div class="flow">
+    <div class="box a">
+      <div class="t">Branch 1　#2 has 13.6 V, #4 shows <b>no</b> PWRS transition</div>
+      The CPU did not start, or the PWRS trace is open.<br>
+      Next: confirm V3R3H with #6 → then #13 / #14 / #9 / #12.<br>
+      <span class="tiny">If #6 reads 0 V the problem is the supply, not the firmware — <b>do not flash</b>.</span>
+    </div>
+    <div class="box a">
+      <div class="t">Branch 2　#4 shows PWRS, all 3.3 V rails normal, still no display</div>
+      The power chain is intact; the fault is in CPU start-up or the HMI.<br>
+      Next: #13 reset → #14 clock → #9 flash access → #16 cable.<br>
+      <span class="tiny">On a unit that has had chips removed, suspect #16 and the pads first, firmware only after that.</span>
+    </div>
+    <div class="box b">
+      <div class="t">Branch 3　#7 / #8 abnormal (flash unpowered or /CS held low)</div>
+      Main flash supply or bus fault — a board-level issue that is repairable.<br>
+      Next: check the 47 Ω series resistors and decoupling caps (C601 class), solder bridges, CS pull-up.<br>
+      <span class="tiny">Reflashing does nothing in this case; fix supply and shorts first.</span>
+    </div>
+    <div class="box b">
+      <div class="t">Branch 4　#5–#15 all normal, still will not boot</div>
+      Only now does firmware become a candidate. And first establish <b>which chip you are writing, IC4171 or IC6211</b>.<br>
+      Both are EN25QH64A / 8 MiB, identical type and capacity; a wrong target raises no error.<br>
+      <span class="tiny">Confirm by top-layer coordinates, or by comparing the first 64 bytes of the image against a known CPU image.</span>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:10px;">
+    <b>High-risk notes (read before writing)</b>
+    <ul>
+      <li><b>The two flash parts are the same type and trap each other.</b> IC4171 is CPU side (RZM_SFL* / SCPSEL), IC6211 is DSP side (4D_RZD). Write the wrong one and the unit still will not boot — and you have destroyed the one good copy that was left.</li>
+      <li><b>Writing is destructive.</b> Prerequisites: a usable 123.bin backup, chip confirmed as a 3.3 V part, programmer VCC measured at 3.3 V, stable clip contact.</li>
+      <li><b>Erase → program → verify must pass three times consecutively</b>; stop on any failure and do not power the unit up.</li>
+      <li>First power-up: no antenna, dummy load, low power; check boot and version number before adding load.</li>
+      <li>Unit configuration and calibration live in the EEPROM (IC4201) and are <b>not inside the 8 MiB image</b>; cloning flash does not carry them across, and a damaged EEPROM cannot be restored by reflashing.</li>
+    </ul>
+  </div>
+
+  <h2>E. Rollback and change record</h2>
+  <table>
+    <tr><th style="width:14%">Item</th><th>Detail</th></tr>
+    <tr><td>Rollback method</td><td>Rewrite the original <code>123.bin</code> (the bricked unit's own image, 8,388,608 B); keep the removed original part as the physical rollback item and store it separately</td></tr>
+    <tr><td>Image verification</td><td>Compute SHA-256 before and after writing and compare with the recorded value; power up only after three consistent verifications</td></tr>
+    <tr><td>Target chip</td><td>□ IC4171 (top 114.4/163.8)　□ IC6211 (top 173.2/125.6)　<b>tick one before proceeding</b></td></tr>
+    <tr><td>Preconditions</td><td>□ DC input disconnected　□ clip contact confirmed　□ programmer measured at 3.3 V　□ original part backed up</td></tr>
+    <tr><td>Change ticket no.</td><td class="fill"></td></tr>
+  </table>
+
+  <div class="sig">
+    <div>Measured by / date</div>
+    <div>Reviewed by / date</div>
+    <div>Outcome (repaired / sent to service / keep investigating)</div>
+  </div>
+
+  <p class="tiny" style="margin-top:12px;">
+    Sources: IC-7610 Service Manual — parts list (designator / part number / coordinates), 8-x block diagram (power rails and regulator ownership), 10-8 voltage map (IC4171 pins and VCC), 10-20/21 PA unit voltage annotations.
+    The manual does not include a full schematic; items marked "unverified" must be settled by measurement on the actual unit. Do not solder or rewire based on this sheet alone.
+  </p>
+</div>
+
+<div class="printbar"><button onclick="window.print()">Print / Save as PDF</button></div>
+
+</body>
+</html>

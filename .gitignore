@@ -1,0 +1,41 @@
+# ---------------------------------------------------------------------------
+# Publication boundary.
+#
+# This repository publishes analysis and procedure only. The following must
+# never be committed, in any branch, in any form:
+#
+#   * Icom firmware packages        (*.dat, any official or repacked container)
+#   * flash dumps read off a unit   (*.bin, full-chip or partial)
+#   * service documentation         (*.pdf, scanned pages, extracted manuals)
+#   * archives of any of the above  (*.zip, *.7z, *.rar, *.tar*)
+#
+# Reason: firmware and firmware derivatives are copyrighted material, a dump
+# is a copy of that content, and the original dump is the only rollback
+# artifact for the bench it came from. Hashes may be published; bytes may not.
+# See README section "What is not in this repository".
+# ---------------------------------------------------------------------------
+
+*.bin
+*.dat
+*.hex
+*.rom
+*.img
+*.pdf
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+
+# local working directories
+firmware/
+dumps/
+manual/
+*.bak
+*.tmp
+~$*
+
+# python
+__pycache__/
+*.pyc

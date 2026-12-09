@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>IC-7610 双芯片 Flash 写入作业单</title>
+<style>
+  @page { size: A4; margin: 12mm 12mm 10mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    color: #1F2328; font-size: 8.5pt; line-height: 1.38;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { width: 186mm; margin: 0 auto; padding-bottom: 6mm; }
+  .page + .page { page-break-before: always; padding-top: 4mm; }
+
+  h1 { font-size: 15pt; margin: 0 0 1mm; letter-spacing: .5px; }
+  .sub { font-size: 8.5pt; color: #5F6672; margin: 0 0 3mm; }
+  .meta { display: flex; gap: 6mm; font-size: 8pt; color: #5F6672;
+          border-bottom: 1.6px solid #1F2328; padding-bottom: 2mm; margin-bottom: 4mm; }
+  .meta b { color: #1F2328; font-weight: 700; }
+
+  h2 { font-size: 10pt; margin: 3.2mm 0 1.6mm; padding-left: 2.5mm;
+       border-left: 3.5px solid #1D46EE; line-height: 1.2; }
+  h2 .en { font-size: 7.5pt; color: #8A9099; font-weight: 400; margin-left: 2mm; letter-spacing: .8px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+  th, td { border: .6px solid #C9CED6; padding: 1.1mm 1.8mm; text-align: left; vertical-align: top; }
+  th { background: #F2F4F8; font-weight: 700; font-size: 7.8pt; }
+  td.mono, .mono { font-family: Consolas, "Courier New", monospace; font-size: 7.6pt; }
+  .warn-col { color: #C0392B; font-weight: 700; }
+
+  ol, ul { margin: 1.5mm 0 0; padding-left: 5mm; }
+  li { margin-bottom: 1.3mm; }
+  li::marker { color: #1D46EE; font-weight: 700; }
+
+  .check { list-style: none; padding-left: 0; }
+  .check li { display: flex; gap: 2mm; align-items: flex-start; }
+  .box { flex: 0 0 auto; width: 3.6mm; height: 3.6mm; border: 1px solid #1F2328;
+         margin-top: .6mm; }
+
+  .callout { border: .6px solid #C9CED6; background: #F7F8FA; padding: 2mm 2.6mm;
+             margin: 1.6mm 0; font-size: 7.8pt; }
+  .callout.danger { border-left: 3.5px solid #C0392B; background: #FDF6F5; }
+  .callout.ok { border-left: 3.5px solid #1D46EE; background: #F5F7FF; }
+  .callout b { color: #1F2328; }
+
+  code { font-family: Consolas, "Courier New", monospace; font-size: 7.8pt;
+         background: #EDEFF3; padding: .3mm 1mm; }
+
+  .fill { display: inline-block; min-width: 22mm; border-bottom: .6px solid #9AA1AC;
+          height: 4mm; }
+  .sign td { height: 6.6mm; }
+
+  .foot { margin-top: 4mm; border-top: .6px solid #C9CED6; padding-top: 1.8mm;
+          font-size: 7.2pt; color: #8A9099; display: flex; justify-content: space-between; }
+  .tag { display: inline-block; background: #1F2328; color: #fff; font-size: 7pt;
+         padding: .5mm 1.6mm; letter-spacing: .5px; margin-right: 1.5mm; }
+  .tag.r { background: #C0392B; }
+  .tag.b { background: #1D46EE; }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <h1>IC-7610 双芯片 Flash 写入作业单</h1>
+  <p class="sub">目标：用同一台好机的镜像，将 IC4171 与 IC6211 同时恢复到已知良好状态</p>
+
+  <div class="meta">
+    <span>机型 <b>Icom IC-7610</b></span>
+    <span>板卡 <b>MAIN 单元</b></span>
+    <span>作业等级 <b>高危（不可逆写入）</b></span>
+    <span>日期 <span class="fill"></span></span>
+  </div>
+
+  <div class="callout ok">
+    <b>来源配套性已确认。</b>写入源 <code>2345.bin</code>（IC4171）与 <code>IC6211OK.bin</code> 由同一台好机读出，
+    两颗 CPU 版本天然配套，不存在跨机版本错配风险。两台机器的两次读取结果各自逐字节一致，读取可靠性已验证。
+  </div>
+
+  <h2>一、写入源与目标 <span class="en">SOURCE / TARGET</span></h2>
+  <table>
+    <thead>
+      <tr><th style="width:14%">目标芯片</th><th style="width:13%">位置</th><th style="width:21%">写入源文件</th>
+          <th style="width:23%">源文件 sha256（前 16 位）</th><th>容量</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>IC6211</b></td><td>顶层 173.2/125.6</td>
+        <td class="mono">IC6211OK.bin</td>
+        <td class="mono">8993097e81dc085c</td>
+        <td class="mono">8,388,608 B</td>
+      </tr>
+      <tr>
+        <td><b>IC4171</b></td><td>顶层 114.4/163.8</td>
+        <td class="mono">2345.bin</td>
+        <td class="mono">00947469bc1df884</td>
+        <td class="mono">8,388,608 B</td>
+      </tr>
+      <tr style="background:#F7F8FA">
+        <td colspan="5" style="font-size:7.6pt;color:#5F6672">
+          回滚源：<b>IC6211NO.bin</b>（<span class="mono">8f2785abe1440245…</span>）、
+          <b>123.bin</b>（<span class="mono">88dcf55376bea20e…</span>），两者均为当前变砖状态原样备份。
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <span class="tag r">高危</span>
+    <b>两颗芯片同为 EN25QH64A、同为 8 MiB，夹错位号不会报任何错误，只会把唯一的好数据覆盖掉。</b>
+    每颗写之前，先按板上丝印确认位号并拍照留证。
+  </div>
+
+  <h2>二、前置检查 <span class="en">PRE-FLIGHT</span></h2>
+  <ul class="check">
+    <li><span class="box"></span><span>断开 DC 输入与全部线缆，主板<b>不带电</b>。带电时主板会给 Flash 供电，与编程器争用 SPI 总线。</span></li>
+    <li><span class="box"></span><span>万用表实测编程器 VCC = <b>3.3 V</b>。EN25QH64A 为 3.3 V 器件，5 V 会直接击穿。</span></li>
+    <li><span class="box"></span><span>夹子引脚无氧化、无歪斜，8 脚全部接触到位；轻拉不脱落。</span></li>
+    <li><span class="box"></span><span>同一颗芯片<b>连续读两次</b>，两份 dump 的 sha256 必须相同，才可进入写入。</span></li>
+    <li><span class="box"></span><span>写入源文件已在本机留档，且校验值与本单一致。</span></li>
+    <li><span class="box"></span><span>已拍照记录当前两颗芯片的位号与夹子位置。</span></li>
+  </ul>
+
+  <h2>三、写入步骤 <span class="en">PROCEDURE</span></h2>
+  <table>
+    <thead>
+      <tr><th style="width:8%">序</th><th style="width:20%">对象</th><th>动作</th><th style="width:21%">通过标准</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="mono">1</td><td><b>IC6211</b><br><span style="color:#5F6672;font-size:7.4pt">先修已证实损坏的一片</span></td>
+          <td>载入 <code>IC6211OK.bin</code> → 擦除（Erase）→ 编程（Program）→ 校验（Verify）</td>
+          <td>校验连续 3 次全通过</td></tr>
+      <tr><td class="mono">2</td><td><b>IC6211</b></td>
+          <td>断电重连后<b>读回</b>一份 dump，命名 <code>read_IC6211.bin</code></td>
+          <td>sha256 = <span class="mono">8993097e…ce9b</span></td></tr>
+      <tr><td class="mono">3</td><td><b>IC4171</b></td>
+          <td>载入 <code>2345.bin</code> → 擦除 → 编程 → 校验</td>
+          <td>校验连续 3 次全通过</td></tr>
+      <tr><td class="mono">4</td><td><b>IC4171</b></td>
+          <td>读回一份 dump，命名 <code>read_IC4171.bin</code></td>
+          <td>sha256 = <span class="mono">00947469…a57f</span></td></tr>
+      <tr><td class="mono">5</td><td>复检</td>
+          <td>运行自检脚本，逐槽比对（见第四节）</td>
+          <td>四槽全部「结构有效」</td></tr>
+      <tr><td class="mono">6</td><td>上机</td>
+          <td>不接天线、接假负载、低功率，仅确认开机与版本显示</td>
+          <td>屏幕点亮、版本号正确</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <b>不做的事：</b>不跳过校验、不只写单槽、不在读回哈希不符时强行放行、不反复擦写同一颗芯片超过 3 轮。
+    每次擦写在增加焊盘与芯片的磨损，第一次不成功应先查接触与供电，而不是重试。
+  </div>
+
+  <div class="foot"><span>IC-7610 Flash 写入作业单 · 第 1 / 2 页</span><span>作业前请先读完全部两页</span></div>
+</div>
+
+<div class="page">
+
+  <h2>四、验证判据 <span class="en">ACCEPTANCE CRITERIA</span></h2>
+  <p style="font-size:8pt;margin:0 0 2mm">读回后执行自检脚本，输出须与下表逐项吻合。任一项不符即视为写入未通过。</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:9%">芯片</th><th style="width:7%">槽</th><th style="width:12%">槽头格式</th>
+          <th style="width:18%">解压长度（B）</th><th style="width:17%">版本标识</th><th>预期 sha256（前 16 位）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td rowspan="2"><b>IC4171</b></td><td>A</td><td>单字长 ulen</td>
+          <td class="mono">2,102,636</td><td class="mono">SX3864 V4.91-000</td><td class="mono">70299db9c2f42326</td></tr>
+      <tr><td>B</td><td>单字长 ulen</td>
+          <td class="mono">2,102,636</td><td class="mono">SX3864 V4.51-000</td><td class="mono">2e6a79a794c24b49</td></tr>
+      <tr><td rowspan="2"><b>IC6211</b></td><td>A</td><td>双字长</td>
+          <td class="mono">1,908,084</td><td class="mono">见标记区</td><td class="mono">e987262f3a39b049</td></tr>
+      <tr><td>B</td><td>双字长</td>
+          <td class="mono">1,908,076</td><td class="mono">见标记区</td><td class="mono">0f90745a046e31d8</td></tr>
+      <tr style="background:#F7F8FA">
+        <td colspan="6" style="font-size:7.6pt;color:#5F6672">
+          槽头格式：<b>单字长</b> = 1 个 u32（ulen）；<b>双字长</b> = 2 个 u32，依次为 clen、ulen。
+          A/B 差异率预期：IC4171 <b>52.95%</b>、IC6211 <b>59.06%</b>，两版并存即具回退能力；显著偏低说明两槽被写成同一份。
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>五、标记区核对 <span class="en">SLOT MARKERS</span></h2>
+  <table>
+    <thead><tr><th style="width:12%">芯片</th><th style="width:16%">0x7EFFF0</th><th style="width:16%">0x7F0000</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><b>IC6211</b><br><span style="font-size:7.4pt;color:#5F6672">写入后</span></td>
+          <td class="mono">SX3864 V3.91-000</td><td class="mono">SX3864 V1.00-000</td>
+          <td>两处均须为版本串。<b>0x7F0000 若仍为全 FF，说明写入未完成最终提交</b>，是变砖片的典型特征。</td></tr>
+      <tr><td><b>IC4171</b></td><td class="mono">全 FF（正常）</td><td class="mono">全 FF（正常）</td>
+          <td>主片不使用这套标记机制，两处全 FF 属正常状态，不要误判为写入失败。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>六、上机判读 <span class="en">POWER-ON BRANCHING</span></h2>
+  <table>
+    <thead><tr><th style="width:26%">现象</th><th style="width:14%">判定</th><th>下一步</th></tr></thead>
+    <tbody>
+      <tr><td>屏幕点亮，版本显示 <b>V4.91</b>（对应 v1.45）</td>
+          <td class="warn-col">修复成功</td>
+          <td>接入假负载做半小时发射测试；随后走一次官方 USB 更新，把两槽归位到原厂版本，清掉克隆残留。</td></tr>
+      <tr><td>能点亮但报错、或某功能异常</td><td>固件已启动</td>
+          <td>记录屏幕错误原文。查底层 IC4201（GT24C128B EEPROM）与校准数据，必要时重新校准。</td></tr>
+      <tr><td>仍全黑、无灯、按键无响应</td><td>故障不在 Flash</td>
+          <td><b>停止刷写。</b>转电源与时钟测量：13.6 V 入口 → V3R3H(IC1101) → CPU 复位电平 → 20.8/48 MHz 主时钟 → PWRK/PWRS。</td></tr>
+      <tr><td>开机后反复重启</td><td>两片版本不匹配</td>
+          <td>核对 IC4171 与 IC6211 是否确实写入成功（重跑读回校验），不要靠重刷试探。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>七、回滚 <span class="en">ROLLBACK</span></h2>
+  <ul>
+    <li>IC6211 写回 <code>IC6211NO.bin</code>、IC4171 写回 <code>123.bin</code>，即恢复到本次作业前状态。</li>
+    <li>回滚同为整片擦写，适用同一套前置检查；回滚后 sha256 须等于 <span class="mono">8f2785ab…</span> / <span class="mono">88dcf553…</span>。</li>
+    <li>回滚后若芯片读不出（通信失败），停止操作，查焊盘与夹子接触，不要继续加力压夹。</li>
+  </ul>
+
+  <h2>八、作业记录 <span class="en">RECORD</span></h2>
+  <table class="sign">
+    <thead><tr><th style="width:22%">项目</th><th style="width:26%">实测 / 结果</th><th style="width:14%">时间</th><th>操作者</th></tr></thead>
+    <tbody>
+      <tr><td>编程器 VCC 实测</td><td></td><td></td><td></td></tr>
+      <tr><td>IC6211 写入校验（3 次）</td><td></td><td></td><td></td></tr>
+      <tr><td>IC6211 读回 sha256</td><td></td><td></td><td></td></tr>
+      <tr><td>IC4171 写入校验（3 次）</td><td></td><td></td><td></td></tr>
+      <tr><td>IC4171 读回 sha256</td><td></td><td></td><td></td></tr>
+      <tr><td>上机结果</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger" style="margin-top:2mm">
+    <span class="tag r">禁止</span>
+    不要再刷入 <code>IC-7610_Chinese_v7.dat</code>。该包的两处摘要已被重算，官方升级程序会照单全收，
+    结果是把刚修好的机器再砖一次。
+  </div>
+
+  <div class="foot"><span>IC-7610 Flash 写入作业单 · 第 2 / 2 页</span><span>本单依据 2345.bin / IC6211OK.bin 实测数据编制</span></div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IC-7610 Dual-Flash Write Worksheet</title>
+<style>
+  @page { size: A4; margin: 12mm 12mm 10mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    color: #1F2328; font-size: 8.5pt; line-height: 1.38;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { width: 186mm; margin: 0 auto; padding-bottom: 6mm; }
+  .page + .page { page-break-before: always; padding-top: 4mm; }
+
+  h1 { font-size: 15pt; margin: 0 0 1mm; letter-spacing: .5px; }
+  .sub { font-size: 8.5pt; color: #5F6672; margin: 0 0 3mm; }
+  .meta { display: flex; gap: 6mm; font-size: 8pt; color: #5F6672;
+          border-bottom: 1.6px solid #1F2328; padding-bottom: 2mm; margin-bottom: 4mm; }
+  .meta b { color: #1F2328; font-weight: 700; }
+
+  h2 { font-size: 10pt; margin: 3.2mm 0 1.6mm; padding-left: 2.5mm;
+       border-left: 3.5px solid #1D46EE; line-height: 1.2; }
+  h2 .en { font-size: 7.5pt; color: #8A9099; font-weight: 400; margin-left: 2mm; letter-spacing: .8px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+  th, td { border: .6px solid #C9CED6; padding: 1.1mm 1.8mm; text-align: left; vertical-align: top; }
+  th { background: #F2F4F8; font-weight: 700; font-size: 7.8pt; }
+  td.mono, .mono { font-family: Consolas, "Courier New", monospace; font-size: 7.6pt; }
+  .warn-col { color: #C0392B; font-weight: 700; }
+
+  ol, ul { margin: 1.5mm 0 0; padding-left: 5mm; }
+  li { margin-bottom: 1.3mm; }
+  li::marker { color: #1D46EE; font-weight: 700; }
+
+  .check { list-style: none; padding-left: 0; }
+  .check li { display: flex; gap: 2mm; align-items: flex-start; }
+  .box { flex: 0 0 auto; width: 3.6mm; height: 3.6mm; border: 1px solid #1F2328;
+         margin-top: .6mm; }
+
+  .callout { border: .6px solid #C9CED6; background: #F7F8FA; padding: 2mm 2.6mm;
+             margin: 1.6mm 0; font-size: 7.8pt; }
+  .callout.danger { border-left: 3.5px solid #C0392B; background: #FDF6F5; }
+  .callout.ok { border-left: 3.5px solid #1D46EE; background: #F5F7FF; }
+  .callout b { color: #1F2328; }
+
+  code { font-family: Consolas, "Courier New", monospace; font-size: 7.8pt;
+         background: #EDEFF3; padding: .3mm 1mm; }
+
+  .fill { display: inline-block; min-width: 22mm; border-bottom: .6px solid #9AA1AC;
+          height: 4mm; }
+  .sign td { height: 6.6mm; }
+
+  .foot { margin-top: 4mm; border-top: .6px solid #C9CED6; padding-top: 1.8mm;
+          font-size: 7.2pt; color: #8A9099; display: flex; justify-content: space-between; }
+  .tag { display: inline-block; background: #1F2328; color: #fff; font-size: 7pt;
+         padding: .5mm 1.6mm; letter-spacing: .5px; margin-right: 1.5mm; }
+  .tag.r { background: #C0392B; }
+  .tag.b { background: #1D46EE; }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <h1>IC-7610 dual-flash write worksheet</h1>
+  <p class="sub">Goal: restore IC4171 and IC6211 to a known-good state using images read from the same working unit</p>
+
+  <div class="meta">
+    <span>Model <b>Icom IC-7610</b></span>
+    <span>Board <b>MAIN unit</b></span>
+    <span>Risk class <b>High (irreversible write)</b></span>
+    <span>Date <span class="fill"></span></span>
+  </div>
+
+  <div class="callout ok">
+    <b>Source pairing confirmed.</b> Write sources <code>2345.bin</code> (IC4171) and <code>IC6211OK.bin</code> were read from the same working unit,
+    so the two CPU-side versions are matched by construction — no cross-unit version mismatch is possible. Both reads on both units were byte-identical, which validates read reliability.
+  </div>
+
+  <h2>1. Sources and targets <span class="en">源文件与目标</span></h2>
+  <table>
+    <thead>
+      <tr><th style="width:14%">Target chip</th><th style="width:13%">Location</th><th style="width:21%">Source file</th>
+          <th style="width:23%">Source sha256 (first 16)</th><th>Capacity</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>IC6211</b></td><td>Top layer 173.2/125.6</td>
+        <td class="mono">IC6211OK.bin</td>
+        <td class="mono">8993097e81dc085c</td>
+        <td class="mono">8,388,608 B</td>
+      </tr>
+      <tr>
+        <td><b>IC4171</b></td><td>Top layer 114.4/163.8</td>
+        <td class="mono">2345.bin</td>
+        <td class="mono">00947469bc1df884</td>
+        <td class="mono">8,388,608 B</td>
+      </tr>
+      <tr style="background:#F7F8FA">
+        <td colspan="5" style="font-size:7.6pt;color:#5F6672">
+          Rollback sources: <b>IC6211NO.bin</b> (<span class="mono">8f2785abe1440245…</span>),
+          <b>123.bin</b> (<span class="mono">88dcf55376bea20e…</span>) — both are untouched backups of the current bricked state.
+          Dump files are not distributed with this repo; only their hashes are published for verification.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <span class="tag r">HIGH RISK</span>
+    <b>Both chips are EN25QH64A, both 8 MiB. Clipping the wrong one raises no error — it simply overwrites the only good copy you have.</b>
+    Before writing either chip, confirm the designator against the board silkscreen and photograph it.
+  </div>
+
+  <h2>2. Pre-flight checks <span class="en">前置检查</span></h2>
+  <ul class="check">
+    <li><span class="box"></span><span>Disconnect DC input and all cables; the main board must be <b>unpowered</b>. A powered board feeds the flash and contends with the programmer for the SPI bus.</span></li>
+    <li><span class="box"></span><span>Measure programmer VCC with a meter: <b>3.3 V</b>. The EN25QH64A is a 3.3 V part and 5 V destroys it outright.</span></li>
+    <li><span class="box"></span><span>Clip pins free of oxidation and not bent; all 8 contacts seated; a light pull does not dislodge it.</span></li>
+    <li><span class="box"></span><span>Read the same chip <b>twice in a row</b>; both dumps must share the same sha256 before any write is allowed.</span></li>
+    <li><span class="box"></span><span>Source files archived locally, with checksums matching this worksheet.</span></li>
+    <li><span class="box"></span><span>Photographs taken of both chip designators and the clip position.</span></li>
+  </ul>
+
+  <h2>3. Procedure <span class="en">写入步骤</span></h2>
+  <table>
+    <thead>
+      <tr><th style="width:8%">#</th><th style="width:20%">Target</th><th>Action</th><th style="width:21%">Pass criterion</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="mono">1</td><td><b>IC6211</b><br><span style="color:#5F6672;font-size:7.4pt">repair the confirmed-damaged part first</span></td>
+          <td>Load <code>IC6211OK.bin</code> → Erase → Program → Verify</td>
+          <td>Verify passes 3 times consecutively</td></tr>
+      <tr><td class="mono">2</td><td><b>IC6211</b></td>
+          <td>Power-cycle the programmer, then <b>read back</b> a dump named <code>read_IC6211.bin</code></td>
+          <td>sha256 = <span class="mono">8993097e…ce9b</span></td></tr>
+      <tr><td class="mono">3</td><td><b>IC4171</b></td>
+          <td>Load <code>2345.bin</code> → Erase → Program → Verify</td>
+          <td>Verify passes 3 times consecutively</td></tr>
+      <tr><td class="mono">4</td><td><b>IC4171</b></td>
+          <td>Read back a dump named <code>read_IC4171.bin</code></td>
+          <td>sha256 = <span class="mono">00947469…a57f</span></td></tr>
+      <tr><td class="mono">5</td><td>Re-check</td>
+          <td>Run the slot-check script and compare slot by slot (section 4)</td>
+          <td>All four slots "structurally valid"</td></tr>
+      <tr><td class="mono">6</td><td>Power-on</td>
+          <td>No antenna, dummy load, low power; confirm boot and version display only</td>
+          <td>Screen lights up, version correct</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <b>What not to do:</b> do not skip verify, do not write a single slot only, do not force a pass when the read-back hash disagrees, and do not erase/write the same chip more than 3 rounds.
+    Every cycle wears the pads and the part; if the first attempt fails, check contact and supply instead of retrying.
+  </div>
+
+  <div class="foot"><span>IC-7610 flash write worksheet · page 1 / 2</span><span>Read both pages before starting work</span></div>
+</div>
+
+<div class="page">
+
+  <h2>4. Acceptance criteria <span class="en">验证判据</span></h2>
+  <p style="font-size:8pt;margin:0 0 2mm">After read-back, run the slot-check script; its output must match this table item by item. Any mismatch means the write did not pass.</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:9%">Chip</th><th style="width:7%">Slot</th><th style="width:12%">Header format</th>
+          <th style="width:18%">Decoded length (B)</th><th style="width:17%">Version ID</th><th>Expected sha256 (first 16)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td rowspan="2"><b>IC4171</b></td><td>A</td><td>Single u32 (ulen)</td>
+          <td class="mono">2,102,636</td><td class="mono">SX3864 V4.91-000</td><td class="mono">70299db9c2f42326</td></tr>
+      <tr><td>B</td><td>Single u32 (ulen)</td>
+          <td class="mono">2,102,636</td><td class="mono">SX3864 V4.51-000</td><td class="mono">2e6a79a794c24b49</td></tr>
+      <tr><td rowspan="2"><b>IC6211</b></td><td>A</td><td>Two u32</td>
+          <td class="mono">1,908,084</td><td class="mono">see marker region</td><td class="mono">e987262f3a39b049</td></tr>
+      <tr><td>B</td><td>Two u32</td>
+          <td class="mono">1,908,076</td><td class="mono">see marker region</td><td class="mono">0f90745a046e31d8</td></tr>
+      <tr style="background:#F7F8FA">
+        <td colspan="6" style="font-size:7.6pt;color:#5F6672">
+          Header format: <b>single u32</b> = one ulen field; <b>two u32</b> = clen then ulen.
+          Expected A/B delta: IC4171 <b>52.95%</b>, IC6211 <b>59.06%</b> — two distinct versions present means rollback capability exists. A markedly lower figure means both slots were written with the same build.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>5. Marker region check <span class="en">标记区核对</span></h2>
+  <table>
+    <thead><tr><th style="width:12%">Chip</th><th style="width:16%">0x7EFFF0</th><th style="width:16%">0x7F0000</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>IC6211</b><br><span style="font-size:7.4pt;color:#5F6672">after write</span></td>
+          <td class="mono">SX3864 V3.91-000</td><td class="mono">SX3864 V1.00-000</td>
+          <td>Both must hold version strings. <b>If 0x7F0000 is still all 0xFF, the final commit never happened</b> — the signature of a bricking.</td></tr>
+      <tr><td><b>IC4171</b></td><td class="mono">all 0xFF (normal)</td><td class="mono">all 0xFF (normal)</td>
+          <td>The main chip does not use this marker scheme; all-0xFF in both places is normal and must not be read as a failed write.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6. Power-on branching <span class="en">上机判读</span></h2>
+  <table>
+    <thead><tr><th style="width:26%">Symptom</th><th style="width:14%">Reading</th><th>Next step</th></tr></thead>
+    <tbody>
+      <tr><td>Screen lights up, version shows <b>V4.91</b> (i.e. v1.45)</td>
+          <td class="warn-col">Repair succeeded</td>
+          <td>Run a 30-minute transmit test into a dummy load; then one official USB update to return both slots to factory content and clear clone residue.</td></tr>
+      <tr><td>Lights up but reports errors, or one function misbehaves</td><td>Firmware started</td>
+          <td>Copy the on-screen error verbatim. Check the bottom-layer IC4201 (GT24C128B EEPROM) and calibration data; recalibrate if needed.</td></tr>
+      <tr><td>Still black, no lamps, dead keys</td><td>Fault is not in flash</td>
+          <td><b>Stop reflashing.</b> Move to supply and clock measurements: 13.6 V input → V3R3H (IC1101) → CPU reset level → 20.8/48 MHz main clock → PWRK/PWRS.</td></tr>
+      <tr><td>Boots then reboots repeatedly</td><td>Version mismatch between the two chips</td>
+          <td>Confirm both IC4171 and IC6211 actually accepted the write (rerun read-back verification); do not probe by reflashing.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7. Rollback <span class="en">回滚</span></h2>
+  <ul>
+    <li>Write <code>IC6211NO.bin</code> back to IC6211 and <code>123.bin</code> back to IC4171 to restore the pre-job state.</li>
+    <li>Rollback is a full-chip erase/write and the same pre-flight checks apply; afterwards the sha256 must equal <span class="mono">8f2785ab…</span> / <span class="mono">88dcf553…</span>.</li>
+    <li>If the chip stops responding after rollback, stop. Inspect pad and clip contact; do not press harder.</li>
+  </ul>
+
+  <h2>8. Job record <span class="en">作业记录</span></h2>
+  <table class="sign">
+    <thead><tr><th style="width:22%">Item</th><th style="width:26%">Measured / result</th><th style="width:14%">Time</th><th>Operator</th></tr></thead>
+    <tbody>
+      <tr><td>Programmer VCC measured</td><td></td><td></td><td></td></tr>
+      <tr><td>IC6211 write verify (3×)</td><td></td><td></td><td></td></tr>
+      <tr><td>IC6211 read-back sha256</td><td></td><td></td><td></td></tr>
+      <tr><td>IC4171 write verify (3×)</td><td></td><td></td><td></td></tr>
+      <tr><td>IC4171 read-back sha256</td><td></td><td></td><td></td></tr>
+      <tr><td>Power-on result</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger" style="margin-top:2mm">
+    <span class="tag r">PROHIBITED</span>
+    Do not flash <code>IC-7610_Chinese_v7.dat</code> again. Both digests in that package were recomputed, so the official updater accepts it without complaint —
+    and the result is a second bricking of a radio you just repaired.
+  </div>
+
+  <div class="foot"><span>IC-7610 flash write worksheet · page 2 / 2</span><span>Compiled from measured data of 2345.bin / IC6211OK.bin</span></div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Icom IC-7610 flash recovery — document index</title>
+<style>
+  :root{--ink:#111;--ink2:#555;--rule:#d8d8d8;--accent:#0b5cab;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+       color:var(--ink);background:#fff;line-height:1.6;font-size:16px;}
+  .wrap{max-width:820px;margin:0 auto;padding:56px 28px 72px;}
+  h1{font-size:30px;line-height:1.25;margin:0 0 10px;letter-spacing:-.2px;}
+  .lede{font-size:17px;color:var(--ink2);margin:0 0 8px;}
+  .meta{font-size:13px;color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:18px;}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:1.2px;color:var(--ink2);
+     margin:38px 0 14px;font-weight:600;}
+  .grid{display:grid;gap:12px;}
+  @media(min-width:640px){.grid{grid-template-columns:1fr;}}
+  a.card{display:block;border:1px solid var(--rule);padding:16px 18px;text-decoration:none;
+          color:var(--ink);transition:border-color .15s;}
+  a.card:hover{border-color:var(--accent);}
+  .card .t{font-weight:600;font-size:17px;margin-bottom:3px;}
+  .card .d{font-size:14px;color:var(--ink2);}
+  .links{font-size:13px;color:var(--ink2);margin-top:6px;}
+  .links a{color:var(--accent);text-decoration:none;}
+  .links a:hover{text-decoration:underline;}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 0;}
+  th,td{border-top:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top;}
+  th{color:var(--ink2);font-weight:600;font-size:13px;}
+  code{font-family:Consolas,"Courier New",monospace;font-size:13px;background:#f4f4f4;padding:1px 4px;}
+  .note{border-left:3px solid var(--accent);background:#f6f9fd;padding:12px 16px;font-size:14px;margin:26px 0 0;}
+  .foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--rule);font-size:13px;color:var(--ink2);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Icom IC-7610 flash recovery — forensics, dual-slot analysis, verified reflash</h1>
+  <p class="lede">A bricked IC-7610 that would not boot after a third-party firmware update, traced to a corrupted slot header on the second SPI flash (IC6211) — and repaired by rewriting that one part.</p>
+  <p class="meta">English documents below · <a href="zh/firmware-forensics.html">中文文档</a> · <a href="https://github.com/liuweiasia-sketch/icom-ic7610-flash-recovery">repository</a></p>
+
+  <h2>Documents</h2>
+  <div class="grid">
+    <a class="card" href="en/firmware-forensics.html">
+      <div class="t">Firmware forensics and recovery plan</div>
+      <div class="d">Container diff, dual-slot parsing, three failure hypotheses ranked by evidence, step-by-step recovery with pass criteria.</div>
+      <div class="links">English: en/firmware-forensics.html　·　中文: <a href="zh/firmware-forensics.html">zh/firmware-forensics.html</a></div>
+    </a>
+    <a class="card" href="en/flash-write-worksheet.html">
+      <div class="t">Dual-flash write worksheet</div>
+      <div class="d">Sources and targets with hashes, six pre-flight checks, the write procedure, acceptance criteria for all four slots, marker-region check, power-on branching, rollback.</div>
+      <div class="links">English: en/flash-write-worksheet.html　·　中文: <a href="zh/flash-write-worksheet.html">zh/flash-write-worksheet.html</a></div>
+    </a>
+    <a class="card" href="en/power-fault-measurement.html">
+      <div class="t">No-power layered measurement sheet</div>
+      <div class="d">Sixteen test points from DC input to FPC cable, reference values, and four decision branches that decide whether the fault is supply, CPU boot, the flash bus, or firmware.</div>
+      <div class="links">English: en/power-fault-measurement.html　·　中文: <a href="zh/power-fault-measurement.html">zh/power-fault-measurement.html</a></div>
+    </a>
+  </div>
+
+  <h2>Key figures</h2>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>IC4171 (main CPU flash)</td><td>EN25QH64A, 8 MiB, single-u32 slot headers, A/B delta 52.95%</td></tr>
+    <tr><td>IC6211 (second flash)</td><td>EN25QH64A, 8 MiB, two-u32 headers, A/B delta 59.06%</td></tr>
+    <tr><td>IC4201</td><td>GT24C128B I²C EEPROM — serial and calibration, not inside the flash image</td></tr>
+    <tr><td>Failure signature</td><td>slot A header <code>0x4DD91DE1</code>/<code>0x49E652B9</code>, marker <code>0x7F0000</code> left all 0xFF</td></tr>
+  </table>
+
+  <div class="note">
+    <b>Not published here:</b> Icom firmware, flash dumps and service documentation. Firmware and its derivatives are copyrighted; a dump is a copy of that content, and the original dump is the only rollback artifact for the bench it came from. Hashes are published so you can verify your own reads.
+  </div>
+
+  <div class="foot">
+    Unofficial, unaffiliated with Icom. Removing or writing a flash part can destroy pads and the part itself — measure the programmer's VCC, confirm every designator, keep an untouched backup.<br>
+    Documents CC BY-NC-SA 4.0 · code MIT
+  </div>
+
+</div>
+</body>
+</html>
